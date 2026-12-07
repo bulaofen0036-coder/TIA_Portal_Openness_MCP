@@ -1,8 +1,8 @@
 {
-  "package": "TIA_MCP_Delivery_v2.7.11",
-  "generatedAt": "2026-11-07T18:06:22.897488+08:00",
+  "package": "TIA_MCP_Delivery_v2.7.12",
+  "generatedAt": "2026-12-07T11:35:13.323385+08:00",
   "source": "live MCP tools/list of TiaMcpServer.exe",
-  "toolCount": 238,
+  "toolCount": 239,
   "note": "Full roster (--profile full). The default lite profile lists only the core tools; the rest stay reachable via FindTools + CallTool. Runtime tools/list remains authoritative.",
   "tools": [
     {
@@ -2574,6 +2574,23 @@
         "devicePath"
       ],
       "description": "[L2][Online-Monitoring] Read-only FAST live values from a physical CPU over the S7 protocol (port 102), independent of TIA Openness. Give absolute S7 addresses (DB10.DBD0:REAL, DB1.DBX2.3, M0.0, MW12, DB5.DBD8:DINT). Returns current values in one round-trip (typically tens of ms). NEVER writes/forces. Preconditions for S7-1200/1500: enable 'Permit PUT/GET access' on the CPU and read NON-optimized DBs (M/I/Q are unrestricted). Use expectModuleContains to hard-guard the target identity."
+    },
+    {
+      "name": "ReadPlcSymbolsS7Plus",
+      "layer": "L2",
+      "domain": "Online-Monitoring",
+      "method": "ReadPlcSymbolsS7Plus",
+      "returnType": "",
+      "parameters": [
+        "ip",
+        "symbolsJson",
+        "prefix",
+        "maxItems",
+        "password",
+        "expectIdentityContains",
+        "timeoutMs"
+      ],
+      "description": "[L2][Online-Monitoring] READ-ONLY symbolic live read from an S7-1200/1500 over S7CommPlus + TLS (the protocol TIA itself uses, port 102), independent of TIA Openness. Reads OPTIMIZED DBs/instance DBs by NAME — no PUT/GET, no absolute addresses, no need to switch a block to standard access. Each call connects, browses the CPU's symbols, reads the ones you ask for, disconnects. Name symbols as 'DB.Member' or '\"DB\".Member' (symbolsJson), or give a prefix such as 'MyDB.' to read every member under it. Values are read in several PDUs, so one call is not a consistent snapshot. Never writes, forces or changes CPU mode. For non-optimized absolute addresses ReadPlcLiveValuesS7 is faster."
     },
     {
       "name": "ReadPlcWatchTableCurrentValuesReadOnly",
