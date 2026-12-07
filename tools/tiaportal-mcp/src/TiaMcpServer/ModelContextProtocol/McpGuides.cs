@@ -136,7 +136,7 @@ Mixed LAD+SCL blocks are supported by .s7dcl. After import: CompileSoftware, the
 - UDT: BuildPlcUdtXml → ImportType. A UDT with no members is invalid (dryRun catches it).
 - Tag tables: BuildPlcTagTableXml → ImportPlcTagTable; logical addresses like %I0.0 / %Q0.1 / %MW10.
 - Instance DBs are created automatically when a FB call is compiled — do not author them by hand.
-- Reading live values: ReadPlcLiveValuesS7 needs PUT/GET enabled and non-optimized access for absolute addressing; check GetPutGetAccess first. Optimized-block symbolic live read is NOT possible over classic S7 — do not promise it.",
+- Reading live values: ReadPlcLiveValuesS7 needs PUT/GET enabled and non-optimized access for absolute addressing; check GetPutGetAccess first. Optimized-block symbolic live read is NOT possible over classic S7. For OPTIMIZED DBs / instance DBs use ReadPlcSymbolsS7Plus (S7CommPlus, read by name) — never switch a block to standard access just to read it.",
 
             ["hmi"] =
 @"HMI (WinCC Unified, verified):

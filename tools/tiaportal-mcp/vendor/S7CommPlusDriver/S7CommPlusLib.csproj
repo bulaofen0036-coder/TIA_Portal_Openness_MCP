@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Builds the LGPL S7CommPlusDriver as a SEPARATE DLL (dynamic-link) for LGPL compliance. -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <PlatformTarget>x64</PlatformTarget>
+    <DefineConstants>$(DefineConstants);_WIN64</DefineConstants>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>S7CommPlusDriver</AssemblyName>
+    <RootNamespace>S7CommPlusDriver</RootNamespace>
+    <NoWarn>$(NoWarn);CS8632</NoWarn>
+    <!-- 2026-10-10: no PDB/debug directory, otherwise the DLL embeds the build machine's obj\ path -->
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="src\S7CommPlusDriver\**\*.cs"
+             Exclude="src\S7CommPlusDriver\**\obj\**\*.cs;src\S7CommPlusDriver\**\bin\**\*.cs;src\S7CommPlusDriver\Properties\AssemblyInfo.cs" />
+    <Compile Include="src\Zlib.net\**\*.cs"
+             Exclude="src\Zlib.net\**\obj\**\*.cs;src\Zlib.net\**\bin\**\*.cs;src\Zlib.net\AssemblyInfo.cs" />
+  </ItemGroup>
+</Project>

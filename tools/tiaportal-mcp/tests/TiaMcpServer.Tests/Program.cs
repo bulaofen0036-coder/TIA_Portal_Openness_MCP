@@ -92,6 +92,10 @@ namespace TiaMcpServer.Tests
             Release2710Tests.Run(Check, Skip);
             Console.WriteLine("== 2.7.11：交叉引用诊断节点（#60 补充）/ 服务端只读模式（#67）/ 按软件单元导出（#66）/ 软件单元变量表（#68）==");
             Release2711Tests.Run(Check, Skip);
+            Console.WriteLine("== 2.7.12：S7CommPlus 按符号只读读值（#77）：选符号 / 值转换 / 总时限与卡死保护 ==");
+            TiaMcpServer.Tests.S7PlusSymbolReadTests.Run(Check);
+            TiaMcpServer.Tests.S7PlusSymbolReadTests.RunAudit1018(Check);
+            TiaMcpServer.Tests.S7PlusHangTests.Run(Check);
 
             Console.WriteLine("== 日常编辑工具：参数校验 / 地址 / 组路径 / 归档文件名 / 整台设备守卫 ==");
             EverydayEditSpecTests.Run(Check);

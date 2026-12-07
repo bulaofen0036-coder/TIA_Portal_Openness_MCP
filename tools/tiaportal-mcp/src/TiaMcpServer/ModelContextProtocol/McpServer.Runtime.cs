@@ -186,6 +186,106 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
+        [McpServerTool(Name = "ReadPlcSymbolsS7Plus"), Description("[L2][Online-Monitoring] READ-ONLY symbolic live read from an S7-1200/1500 over S7CommPlus + TLS (the protocol TIA itself uses, port 102), independent of TIA Openness. Reads OPTIMIZED DBs/instance DBs by NAME — no PUT/GET, no absolute addresses, no need to switch a block to standard access. Each call connects, browses the CPU's symbols, reads the ones you ask for, disconnects. Name symbols as 'DB.Member' or '\"DB\".Member' (symbolsJson), or give a prefix such as 'MyDB.' to read every member under it. Values are read in several PDUs, so one call is not a consistent snapshot. Never writes, forces or changes CPU mode. For non-optimized absolute addresses ReadPlcLiveValuesS7 is faster.")]
+        public static ResponseJsonReport ReadPlcSymbolsS7Plus(
+            [Description("ip: CPU IP address, e.g. '192.168.0.1'.")] string ip,
+            [Description("symbolsJson: JSON array or comma-separated list of symbol names, e.g. [\"MyDB.Speed\",\"\\\"MyDB\\\".Run\"]. Exact match first; a unique case-insensitive match is accepted; naming an array/struct reads all its members.")] string symbolsJson = "",
+            [Description("prefix: read every browsed symbol starting with this text (case-insensitive), e.g. 'MyDB.'. Can be combined with symbolsJson.")] string prefix = "",
+            [Description("maxItems: cap on symbols read (default 200, hard max 2000); the result says when it was truncated.")] int maxItems = 200,
+            [Description("password: CPU access-protection password, only if the CPU requires one for reading. Never logged or echoed.")] string password = "",
+            [Description("expectIdentityContains: optional identity guard matched against the CPU identity string (e.g. '6ES7 513'). Nothing is read on a mismatch.")] string expectIdentityContains = "",
+            [Description("timeoutMs: per-request timeout in ms (default 5000, capped at 60000).")] int timeoutMs = 5000)
+        {
+            try
+            {
+                var names = ParseItemSpecs(symbolsJson);
+                if (names.Count == 0 && string.IsNullOrWhiteSpace(prefix))
+                    return new ResponseJsonReport { Ok = false, Message = "Nothing to read: give symbolsJson (e.g. [\"MyDB.Speed\"]) and/or prefix (e.g. 'MyDB.'). Nothing was sent to the CPU." };
+
+                var r = S7PlusSymbolReader.Read(ip, names, prefix, maxItems, password, expectIdentityContains, timeoutMs);
+                var sel = r.Selection;
+                var orderIndex = new Dictionary<string, int>(StringComparer.Ordinal);
+                if (sel != null) for (int i = 0; i < sel.Selected.Count; i++) orderIndex[sel.Selected[i]] = i;
+
+                var items = new JsonArray();
+                foreach (var it in r.Items.OrderBy(i => orderIndex.TryGetValue(i.Name, out var k) ? k : int.MaxValue))
+                {
+                    var o = new JsonObject { ["name"] = it.Name, ["type"] = it.Type };
+                    if (it.Ok) o["value"] = S7PlusSymbolSelect.ToJson(it.Value);
+                    else
+                    {
+                        o["quality"] = S7PlusSymbolSelect.QualityText(it.Quality);
+                        o["readError"] = S7PlusSymbolSelect.ReadErrorText(it.Unsupported, it.ReadError, it.ErrorText);
+                    }
+                    items.Add(o);
+                }
+
+                var data = new JsonObject
+                {
+                    ["ip"] = ip,
+                    ["channel"] = "S7CommPlus + TLS (read-only, symbolic)",
+                    ["deviceIdentity"] = r.DeviceIdentity,
+                    ["browsedSymbols"] = r.BrowsedCount,
+                    ["timingMs"] = new JsonObject { ["connect"] = r.ConnectMs, ["browse"] = r.BrowseMs, ["read"] = r.ReadMs, ["total"] = r.ElapsedMs },
+                    ["items"] = items,
+                    ["safety"] = new JsonObject { ["readOnly"] = true, ["writesValues"] = false, ["usesForce"] = false, ["changesCpuMode"] = false }
+                };
+                if (r.IdentityConfirmed.HasValue) data["identityConfirmed"] = r.IdentityConfirmed.Value;
+                if (sel != null)
+                {
+                    if (sel.PrefixMatches > 0 || !string.IsNullOrWhiteSpace(prefix)) data["prefixMatches"] = sel.PrefixMatches;
+                    if (sel.Truncated) data["truncatedTo"] = sel.MaxItems;
+                    if (sel.Expanded.Count > 0)
+                    {
+                        var ex = new JsonObject();
+                        foreach (var kv in sel.Expanded) ex[kv.Key] = kv.Value;
+                        data["expandedToMembers"] = ex;
+                    }
+                    if (sel.NotFound.Count > 0)
+                    {
+                        var nf = new JsonArray();
+                        foreach (var n in sel.NotFound)
+                            nf.Add(new JsonObject { ["name"] = n, ["didYouMean"] = new JsonArray(sel.Suggestions[n].Select(s => (JsonNode?)JsonValue.Create(s)).ToArray()) });
+                        data["notFound"] = nf;
+                    }
+                }
+                if (r.Error != null) data["error"] = r.Error;
+                if (r.DriverLog.Count > 0) data["driverLog"] = new JsonArray(r.DriverLog.Take(20).Select(l => (JsonNode?)JsonValue.Create(l)).ToArray());
+
+                int good = r.Items.Count(i => i.Ok);
+                int asked = sel?.Selected.Count ?? 0;
+                bool nothingMatched = r.Error == null && sel != null && asked == 0;
+                // success 的证据：每个选中的符号都带回了 Good 质量的值，且点名的都找到了。
+                // 连不上 / 身份不符 / 浏览失败 / 一个都没匹配上 → failure（读确定没成）。
+                // 部分符号质量不好或部分名字没找到 → partial：有的读到了、有的没有，Ok=false。
+                string result = r.Error != null && good == 0 ? "failure"
+                              : nothingMatched ? "failure"
+                              : (r.Error == null && good == asked && (sel?.NotFound.Count ?? 0) == 0) ? "success"
+                              : "partial";
+                bool ok = result == "success";
+                data["result"] = result;
+                string msg = r.Error != null ? r.Error
+                    : nothingMatched ? $"Connected to {ip} and browsed {r.BrowsedCount} symbols, but none matched" +
+                                       (string.IsNullOrWhiteSpace(prefix) ? "" : $" prefix '{prefix}'") +
+                                       ((sel?.NotFound.Count ?? 0) > 0 ? " — see data.notFound[].didYouMean" : "") + ". Nothing was read."
+                    : ok ? $"Read {good} symbol(s) from {ip} in {r.ElapsedMs} ms (browse {r.BrowsedCount} symbols)."
+                         + (sel!.Truncated ? $" Truncated to maxItems={sel.MaxItems}." : "")
+                    : $"Read {good}/{asked} symbol(s) with good quality from {ip}"
+                      + ((sel?.NotFound.Count ?? 0) > 0 ? $"; {sel!.NotFound.Count} name(s) not found (see data.notFound)" : "") + ".";
+                return new ResponseJsonReport
+                {
+                    Ok = ok,
+                    Message = msg,
+                    Data = data,
+                    Meta = new JsonObject { ["timestamp"] = DateTime.Now, ["success"] = ok }
+                };
+            }
+            catch (Exception ex) when (ex is not McpException)
+            {
+                throw new McpException($"S7CommPlus symbolic read failed: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+            }
+        }
+
         [McpServerTool(Name = "SamplePlcLiveValuesS7"), Description("[L2][Online-Monitoring] Read-only TREND sampling over the S7 protocol (port 102): on one open connection, read a set of absolute S7 addresses every intervalMs for up to durationMs (hard-capped at 120 s / 5000 samples), returning a time series per address plus min/max/avg of the numeric ones. Ideal for capturing a PID step response or watching a signal move over time. NEVER writes/forces. The call BLOCKS for ~durationMs while it samples. Same address syntax and identity guard as ReadPlcLiveValuesS7.")]
         public static ResponseJsonReport SamplePlcLiveValuesS7(
             [Description("ip: CPU IP address, e.g. '192.168.0.32'.")] string ip,

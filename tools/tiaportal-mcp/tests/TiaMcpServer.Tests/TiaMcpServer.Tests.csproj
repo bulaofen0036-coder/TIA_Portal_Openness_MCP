@@ -82,5 +82,8 @@
     <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\TypeMemberReader.cs" Link="TypeMemberReader.cs" />
     <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\ClassicHmiMinimalPackageBuilder.cs" Link="ClassicHmiMinimalPackageBuilder.cs" />
     <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\ClassicHmiScreenXmlBuilder.cs" Link="ClassicHmiScreenXmlBuilder.cs" />
+    <!-- 2.7.12：ReadPlcSymbolsS7Plus 的选符号 / 值转换和总时限执行器（零依赖那半；驱动那半只能真机验）。 -->
+    <Compile Include="..\..\src\TiaMcpServer\Runtime\S7PlusSymbolSelect.cs" Link="S7PlusSymbolSelect.cs" />
+    <Compile Include="..\..\src\TiaMcpServer\Runtime\BoundedExclusiveRunner.cs" Link="BoundedExclusiveRunner.cs" />
   </ItemGroup>
 </Project>

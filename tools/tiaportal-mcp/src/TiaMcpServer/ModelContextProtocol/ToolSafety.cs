@@ -90,7 +90,7 @@ namespace TiaMcpServer.ModelContextProtocol
         {
             "DownloadToPlc", "GoOnline", "GoOffline", "GoOfflineAll", "GetOnlineState",
             "CompareSoftwareToOnline", "GetPlcRunStateS7", "ProbeS7CpuIdentity",
-            "ReadPlcLiveValuesS7", "ReadPlcLiveValuesOpcUa", "SamplePlcLiveValuesS7",
+            "ReadPlcLiveValuesS7", "ReadPlcLiveValuesOpcUa", "ReadPlcSymbolsS7Plus", "SamplePlcLiveValuesS7",
             "MonitorWatchTableLiveS7", "TraceTagCauseLive",
         };
 

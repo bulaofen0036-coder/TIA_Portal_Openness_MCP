@@ -34,4 +34,10 @@
     <Compile Remove="tests\**" />
     <None Include="tests\**" />
   </ItemGroup>
+  <!-- S7CommPlus 符号读（ReadPlcSymbolsS7Plus）：LGPL 驱动单独编成 S7CommPlusDriver.dll 动态链接，
+       源码在 vendor\S7CommPlusDriver（来历见那里的 VENDORED.md）；TLS 用的 OpenSSL x64 两个 dll 拷到 exe 旁边。 -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\vendor\S7CommPlusDriver\S7CommPlusLib.csproj" />
+    <None Include="..\..\vendor\S7CommPlusDriver\src\S7CommPlusDriver\OpenSSL-dll-x64\*.dll" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

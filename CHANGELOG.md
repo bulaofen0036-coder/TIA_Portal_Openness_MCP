@@ -1,5 +1,30 @@
 ﻿# Change Log
 
+## [2.7.12] - 2026-12-07 - 按符号读优化 DB 的实时值（S7CommPlus）
+
+工具数 238 → 239。新增 `ReadPlcSymbolsS7Plus`；引擎目录多出 `S7CommPlusDriver.dll`、`libcrypto-3-x64.dll`、`libssl-3-x64.dll`。
+
+### 新增
+
+- **按符号读 S7-1200/1500 的实时值（#77，感谢 @huohuaing）**：`ReadPlcSymbolsS7Plus` 走 S7CommPlus + TLS（端口 102，
+  博途自己用的协议），按名字读**优化 DB 和背景 DB**，不用开 PUT/GET、不用把块改成标准访问。给 `symbolsJson`
+  点名（`DB_Motor.Speed` 或 `"DB_Motor".Speed`，指到结构体 / 数组时读出全部成员）或给 `prefix` 读一整块；
+  名字找不到时给出相近的名字；`expectIdentityContains` 做身份守卫；CPU 设了读保护时传 `password`（不记日志、不回显）。
+  只读：不写值、不强制、不改 CPU 模式，`--read-only` 模式下放行。结果 `data.result` 为 `success` / `partial` / `failure`，
+  只有点名的全部读到才 `ok=true`。整次调用有总时限，驱动卡住时到点强制断开、返回失败，后面的调用照常进行。
+  这项功能原先只在商业版里，这一版开放到开源版。
+- 驱动用 [thomas-v2/S7CommPlusDriver](https://github.com/thomas-v2/S7CommPlusDriver)（LGPL-3.0），源码在
+  `tools/tiaportal-mcp/vendor/S7CommPlusDriver/`，单独编成 `S7CommPlusDriver.dll` 动态加载，可以自行替换；
+  TLS 用 OpenSSL 3（Apache-2.0）。我们对驱动的修改和全部许可证见 `third-party/NOTICE.md`。
+- 文档：《在线实时读值 · 使用指南》补了符号写法和前提条件。
+
+### 验证
+
+- 离线用例 648/648（新增选符号、值转换、总时限与卡死保护的用例，故障注入会变红）。
+- PLCSIM Advanced V8（CPU 1513 FW V4.0，TCP/IP 模式，优化 DB）：V21、V20 引擎各跑一遍，
+  读到的值与 PLCSIM API 一致，名字写错、一对一错、身份不符、连不上、`--read-only`、精简档经 `CallTool` 都按预期；
+  stdout 没有混进驱动打印。对 PLCSIM 连读 40 次，偶尔有 1 次单个请求超时，干净返回失败，下一次照常——闭源版同条件下表现相同。
+
 ## [2.7.11] - 2026-11-07 - 服务端只读模式、软件单元的变量表与按单元导出、认出交叉引用诊断节点
 
 工具数不变（238）。`GetPlcTags`、`ExportBlocks`、`ExportBlocksAsDocuments` 各多一个可选参数 `softwareUnit`；
