@@ -119,7 +119,7 @@ GetVersionControlStatus(changedOnly=true)
   - 两份 exe 都接受新 CLI 参数 `--tia-portal-location <path>`，配合 `--tia-major-version <20|21>` 用于非标准安装位置。
 - **S7DCL/SCL 文本格式工具**：`ExportAsDocuments` / `ExportBlocksAsDocuments` / `ImportFromDocuments` / `ImportBlocksFromDocuments` 在 V20+ 项目里以 SIMATIC SD 文本格式（`.s7dcl + .s7res`）导入导出程序块，比 SimaticML XML 更易读、diff 友好；描述里标注「PREFERRED on V21+」引导 AI 优先选用。
 - **V21 端到端验证**（DemoProjects/MCP_Demo_Rich_20260523）：8 块导出 + 8 块导入回环 14.7s。
-- **V20 端到端验证**（江夏测试5T车_V20）：CompileSoftware → ExportBlocksAsDocuments，51 个 `.s7dcl` + 33 个 `.s7res` 全量导出成功。LAD 块以 `RUNG / I_Contact / Coil / TON{...}` 文本表达，diff 友好。
+- **V20 端到端验证**：CompileSoftware → ExportBlocksAsDocuments，51 个 `.s7dcl` + 33 个 `.s7res` 全量导出成功。LAD 块以 `RUNG / I_Contact / Coil / TON{...}` 文本表达，diff 友好。
 
 **与 IDE 无关**：凡支持 MCP 的客户端（Cursor、VS Code、Claude Desktop、自研 HTTP 客户端等）均可使用同一 `TiaMcpServer.exe`。若某 IDE 中「看不到某个工具」，属于 **客户端工具描述符/缓存** 问题，不是交付包裁剪能力；见 `docs/mcp-ide-and-tool-visibility.md`。
 
@@ -130,7 +130,7 @@ GetVersionControlStatus(changedOnly=true)
 | **Release 交付 zip**（推荐） | `tools\tiaportal-mcp\src\TiaMcpServer\bin\Release\net48\TiaMcpServer.exe` | `tools\...\bin-v20\Release\net48\TiaMcpServer.exe` |
 | **git clone 本仓库** | `runtime\v21\TiaMcpServer.exe` | 不随仓库分发——请下载 Release zip |
 
-根目录的 `配置MCP.bat` / `tia.cmd` / `scripts\*.bat` 会按上表顺序自动找 exe，**无需关心布局**；手动配置参考 `cursor-mcp.example.json`（把 `REPLACE_ME` 换成你的实际目录）。其它文档若出现 `…\PID博途块\…` 等开发机路径，仅为作者构建位置，**不要求**克隆源码仓库。
+根目录的 `配置MCP.bat` / `tia.cmd` / `scripts\*.bat` 会按上表顺序自动找 exe，**无需关心布局**；手动配置参考 `cursor-mcp.example.json`（把 `REPLACE_ME` 换成你的实际目录）。使用发布包时无需克隆源码仓库。
 
 ---
 
@@ -180,7 +180,7 @@ GetVersionControlStatus(changedOnly=true)
    它会**自动发现一切**：自己的绝对路径、注册表里的博途安装与版本、与版本匹配的 exe（V20/V21 自动选对），然后把 `tia-portal` 条目一次性写进本机检测到的所有 AI 客户端配置——**Claude Desktop / Claude Code / Cursor / VS Code**（原配置自动备份 `.bak`，其它 server 原样保留）。重启 AI 客户端即生效。  
    - 只配某一个宿主：`config --host vscode`（可选 `claude|claude-code|cursor|vscode`）；  
    - 只看不写（手动粘贴其它宿主）：`config --print`；  
-   - **工具档位**：默认就是精简档（65 个核心工具），无需任何参数，见下文《工具档位》；想一次列全 235 个用 `config --full`；  
+   - **工具档位**：默认就是精简档（65 个核心工具），无需任何参数，见下文《工具档位》；需要完整清单时用 `config --full`。
    - **连不上 / 报错**：`tia.cmd doctor` 一键体检（TIA 安装 / exe 版本匹配 / Openness 用户组 / 宿主注册状态，每项给修法；`--fix` 自动补用户组，v2.2.8）；  
    - **拿错 exe 也没关系**：v2.2.7 起 exe 会按实际 TIA 版本**自动转投**正确的兄弟 exe（前提是兄弟 exe 就在包里：Release zip 同时带 V20 与 V21；git 克隆和插件只带 `runtime\v21`，纯 V20 机器请用 Release zip）。  
    - 手动配置兜底：复制 `cursor-mcp.example.json` 片段，把 `REPLACE_ME` 换成本包根目录；exe 路径按上文「两种获取方式」表选（zip 用 `tools\...\bin[-v20]\Release\net48`，git clone 用 `runtime\v21`）；非标准安装位置在 `args` 加 `--tia-portal-location "<安装根>" --tia-major-version <20|21>`。
@@ -192,24 +192,22 @@ GetVersionControlStatus(changedOnly=true)
 
 ## 工具档位：精简（默认）与完整
 
-服务端共 **235** 个工具，但默认**只在 `tools/list` 里列出 65 个**。这不是裁能力，是裁上下文——两个原因都是硬的：
+[完整清单](manifest/tools-list.json)包含 **239 个工具**。精简档默认列出 **65 个**，减少发送给模型的工具描述。其余工具可通过 `FindTools` 查找。实际数量以当前引擎的 `tools/list` 为准。
 
-- **成本**：235 个工具的 `tools/list` 约 **213 KB（按 4 字符/token 估约 54,000 tokens）**，宿主每一轮对话都要把它重发给模型。精简档约 **60 KB（约 15,000 tokens）**，每轮省掉约七成，模型也不必在 200 多个名字里挑。
-- **兼容**：VS Code / GitHub Copilot 的 agent 模式**超过 128 个工具直接报错不干活**，Windsurf 上限 100。全量档在这两个宿主上根本加载不起来。
+| 想做的事 | 搜索示例 | 目标工具 |
+|---|---|---|
+| 查看 PLC 变量表 | `FindTools("变量表")` | `GetPlcTagTables` |
+| 导出监控表 | `FindTools("导出监控表")` | `ExportPlcWatchTable` |
+| 检查按钮事件 | `FindTools("按钮事件")` | `DescribeUnifiedHmiButtonEventScript` |
+| 查交叉引用 | `FindTools("cross reference")` | `GetCrossReferences` |
 
-**能力一个不少。** 没列出来的 160 个工具随用随取：
+结果标有 `already listed` 时直接调用工具，标有 `call via CallTool` 时使用 `CallTool(name, argumentsJson)`。需要列出全部工具时，用 `config --full`、`TiaMcpServer.exe --profile full` 或环境变量 `TIA_MCP_PROFILE=full`。
 
-```
-FindTools("watch table")                     → 列出匹配的工具名、参数签名、完整说明
-CallTool("ExportPlcWatchTable", "{...}")     → 照常执行，跟直接调用完全一样
-```
+**Unified 画面注意事项**
 
-服务端在握手指令和 `Bootstrap` 里都会告诉模型这件事，所以**不用你交代，AI 自己会用**。
-
-| 档位 | 怎么开 | 列出工具 | 每轮 schema 开销 |
-|---|---|---|---|
-| 精简（默认） | 什么都不用做 | 65 | ~15,000 tokens |
-| 完整 | `config --full`，或 `TiaMcpServer.exe --profile full`，或环境变量 `TIA_MCP_PROFILE=full` | 235 | ~54,000 tokens |
+- 按下、松开、点击分别对应 `Down`、`Up`、`Tapped`。查询不存在的事件会报错，不创建处理器。属性路径支持 `Font.Size` 这样的点分写法，不支持 `EventHandlers[0]`。
+- 在 `ApplyUnifiedHmiScreenDesignJson` 的单个控件里用 `"culture": "en-AU"` 指定文本语言。目标语言必须唯一。省略时优先使用 `zh-CN`，没有该语言时沿用第一项。
+- 严格模式下写入失败会报错，已执行的其他修改不会自动撤销。使用非严格模式时检查 `failed` 列表，回读不一致时先核对实际文本。
 
 完整档只在「宿主不限工具数、且你就是想让模型直接看到全部」时才有意义；VS Code/Copilot、Windsurf 上不要用。
 

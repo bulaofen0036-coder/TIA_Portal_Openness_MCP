@@ -8,7 +8,7 @@ Status date: 2026-06-16.
 
 - wrong case and surrounding whitespace are accepted;
 - a **single-PLC project** resolves any token to its sole PLC;
-- a **unique case-insensitive substring** resolves (e.g. `"PLC"` → `"PLC_1"`, `"安全"` → `"安全PLC"`);
+- a **unique case-insensitive substring** resolves (e.g. `"PLC"` → `"PLC_1"`, `"示例"` → `"示例PLC"`);
 - when it still can't resolve, the listing tools (`GetPlcTagTables`, `GetPlcExternalSources`,
   `GetPlcWatchTables`) end the error with `Available PLC paths: <name1>, <name2>, …`.
 
@@ -30,4 +30,4 @@ Status date: 2026-06-16.
 
 `DownloadToPlc` works on V21: the cast is resolved (a `ConfigurationTargetInterface` is the
 `IConfiguration`) and the StopModules prompt is handled (`StopAll`). Verified end-to-end on a
-real S7-1200 (安全PLC) → `state=Success, 0 errors` (stop → download → restart). See SKILL.md §13.
+real S7-1200 (示例PLC) → `state=Success, 0 errors` (stop → download → restart). See SKILL.md §13.

@@ -2949,10 +2949,8 @@ namespace TiaMcpServer.Siemens
                         {
                             var textTarget = JsonString(itemNode, "textProperty");
                             if (string.IsNullOrWhiteSpace(textTarget)) textTarget = "Text";
-                            if (!TrySetMultilingualText(item, textTarget!, text!, JsonString(itemNode, "culture") ?? "zh-CN"))
-                            {
-                                failed.Add($"{name}.{textTarget}: text write failed");
-                            }
+                            var culture = itemNode.ContainsKey("culture") ? JsonString(itemNode, "culture") ?? "" : null;
+                            SetMultilingualText(item, textTarget!, text!, culture);
                         }
 
                         if (itemNode["font"] is JsonObject font)
@@ -3085,33 +3083,10 @@ namespace TiaMcpServer.Siemens
         {
             return RunHmiStepTool("EnsureUnifiedHmiButtonEventHandler", meta =>
             {
-                var button = ResolveHmiScreenItemOrThrow(hmiSoftwarePath, screenName, buttonName);
-                var eventHandlers = TryGetPropertyValue(button, "EventHandlers");
-                if (eventHandlers == null) throw new InvalidOperationException($"EventHandlers not found on '{buttonName}'.");
-
-                var create = eventHandlers.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance)
-                    .FirstOrDefault(m => m.Name == "Create" && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType.IsEnum);
-                if (create == null) throw new InvalidOperationException($"Create(enum) not found on {eventHandlers.GetType().FullName}.");
-
-                var enumType = create.GetParameters()[0].ParameterType;
-                var enumValue = Enum.Parse(enumType, eventType, ignoreCase: true);
-
-                object? handler = null;
-                var find = eventHandlers.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance)
-                    .FirstOrDefault(m => m.Name == "Find" && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType == enumType);
-                if (find != null)
-                {
-                    handler = find.Invoke(eventHandlers, new[] { enumValue });
-                }
-
-                var action = "exists";
-                if (handler == null)
-                {
-                    handler = InvokeCreate(create, eventHandlers, new[] { enumValue });
-                    action = "created";
-                }
-
-                if (handler == null) throw new InvalidOperationException("Event handler create/find returned null.");
+                var handler = HmiAccess.ButtonEvent(ButtonHandlers(hmiSoftwarePath, screenName, buttonName),
+                    eventType, InvokeCreate, out var created, out var enumValue);
+                var enumType = enumValue.GetType();
+                var action = created ? "created" : "exists";
                 meta["action"] = action;
                 meta["eventEnumType"] = enumType.FullName;
                 meta["eventType"] = enumValue.ToString();
@@ -3125,119 +3100,107 @@ namespace TiaMcpServer.Siemens
 
         public ModelContextProtocol.ResponseObjectDescribe DescribeUnifiedHmiButtonEventScript(string hmiSoftwarePath, string screenName, string buttonName, string eventType, int maxMembers = 200)
         {
+            if (IsProjectNull()) throw new PortalException(PortalErrorCode.InvalidState, "Project is null.");
+            object handler;
             try
             {
-                if (IsProjectNull())
-                {
-                    return new ModelContextProtocol.ResponseObjectDescribe
-                    {
-                        Message = "Project is null",
-                        ObjectKind = "HmiButtonEventScript",
-                        ObjectPath = $"{hmiSoftwarePath}:{screenName}:{buttonName}:{eventType}",
-                        Members = Array.Empty<ModelContextProtocol.ObjectMember>()
-                    };
-                }
-
-                var handler = ResolveHmiButtonEventHandlerOrThrow(hmiSoftwarePath, screenName, buttonName, eventType);
-                var scriptProp = handler.GetType().GetProperty("Script", BindingFlags.Public | BindingFlags.Instance);
-                var script = scriptProp?.GetValue(handler);
-
-                var members = new List<ModelContextProtocol.ObjectMember>
-                {
-                    new ModelContextProtocol.ObjectMember
-                    {
-                        Name = "HandlerType",
-                        Kind = "Info",
-                        Type = handler.GetType().FullName ?? handler.GetType().Name,
-                        Signature = null
-                    },
-                    new ModelContextProtocol.ObjectMember
-                    {
-                        Name = "ScriptProperty",
-                        Kind = "Info",
-                        Type = scriptProp == null ? "missing" : $"{scriptProp.PropertyType.FullName}; CanRead={scriptProp.CanRead}; CanWrite={scriptProp.CanWrite}",
-                        Signature = null
-                    },
-                    new ModelContextProtocol.ObjectMember
-                    {
-                        Name = "ScriptValue",
-                        Kind = "Info",
-                        Type = script == null ? "null" : (script.GetType().FullName ?? script.GetType().Name),
-                        Signature = null
-                    }
-                };
-
-                if (script != null)
-                {
-                    members.AddRange(DescribeMembers(script, Math.Max(10, Math.Min(2000, maxMembers))));
-                    try
-                    {
-                        var infos = script.GetType().GetMethod("GetAttributeInfos", Type.EmptyTypes)?.Invoke(script, Array.Empty<object>());
-                        if (infos is IEnumerable en)
-                        {
-                            foreach (var info in en.Cast<object>().Take(100))
-                            {
-                                members.Add(new ModelContextProtocol.ObjectMember
-                                {
-                                    Name = $"AttributeInfo:{TryGetPropertyValue(info, "Name") ?? info}",
-                                    Kind = "AttributeInfo",
-                                    Type = TryGetPropertyValue(info, "DataType", "Type")?.ToString(),
-                                    Signature = info.ToString()
-                                });
-                            }
-                        }
-                    }
-                    catch { }
-                }
-                else
-                {
-                    members.AddRange(DescribeMembers(handler, Math.Max(10, Math.Min(2000, maxMembers))));
-                    try
-                    {
-                        var infos = handler.GetType().GetMethod("GetAttributeInfos", Type.EmptyTypes)?.Invoke(handler, Array.Empty<object>());
-                        if (infos is IEnumerable en)
-                        {
-                            foreach (var info in en.Cast<object>().Take(100))
-                            {
-                                members.Add(new ModelContextProtocol.ObjectMember
-                                {
-                                    Name = $"HandlerAttributeInfo:{TryGetPropertyValue(info, "Name") ?? info}",
-                                    Kind = "AttributeInfo",
-                                    Type = TryGetPropertyValue(info, "DataType", "Type")?.ToString(),
-                                    Signature = info.ToString()
-                                });
-                            }
-                        }
-                    }
-                    catch { }
-                }
-
-                return new ModelContextProtocol.ResponseObjectDescribe
-                {
-                    Message = "OK",
-                    ObjectKind = "HmiButtonEventScript",
-                    ObjectPath = $"{hmiSoftwarePath}:{screenName}:{buttonName}:{eventType}.Script",
-                    TypeName = script == null ? scriptProp?.PropertyType.FullName : script.GetType().FullName,
-                    Members = members
-                };
+                handler = HmiAccess.ButtonEvent(ButtonHandlers(hmiSoftwarePath, screenName, buttonName),
+                    eventType, null, out _, out _);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is MissingMemberException || ex is ArgumentException)
             {
-                return new ModelContextProtocol.ResponseObjectDescribe
-                {
-                    Message = ex.ToString(),
-                    ObjectKind = "HmiButtonEventScript",
-                    ObjectPath = $"{hmiSoftwarePath}:{screenName}:{buttonName}:{eventType}.Script",
-                    Members = Array.Empty<ModelContextProtocol.ObjectMember>()
-                };
+                throw new PortalException(PortalErrorCode.NotFound, ex.Message, inner: ex);
             }
+
+            var scriptProp = handler.GetType().GetProperty("Script", BindingFlags.Public | BindingFlags.Instance);
+            var script = scriptProp?.GetValue(handler);
+
+            var members = new List<ModelContextProtocol.ObjectMember>
+            {
+                new ModelContextProtocol.ObjectMember
+                {
+                    Name = "HandlerType",
+                    Kind = "Info",
+                    Type = handler.GetType().FullName ?? handler.GetType().Name,
+                    Signature = null
+                },
+                new ModelContextProtocol.ObjectMember
+                {
+                    Name = "ScriptProperty",
+                    Kind = "Info",
+                    Type = scriptProp == null ? "missing" : $"{scriptProp.PropertyType.FullName}; CanRead={scriptProp.CanRead}; CanWrite={scriptProp.CanWrite}",
+                    Signature = null
+                },
+                new ModelContextProtocol.ObjectMember
+                {
+                    Name = "ScriptValue",
+                    Kind = "Info",
+                    Type = script == null ? "null" : (script.GetType().FullName ?? script.GetType().Name),
+                    Signature = null
+                }
+            };
+
+            if (script != null)
+            {
+                members.AddRange(DescribeMembers(script, Math.Max(10, Math.Min(2000, maxMembers))));
+                try
+                {
+                    var infos = script.GetType().GetMethod("GetAttributeInfos", Type.EmptyTypes)?.Invoke(script, Array.Empty<object>());
+                    if (infos is IEnumerable en)
+                    {
+                        foreach (var info in en.Cast<object>().Take(100))
+                        {
+                            members.Add(new ModelContextProtocol.ObjectMember
+                            {
+                                Name = $"AttributeInfo:{TryGetPropertyValue(info, "Name") ?? info}",
+                                Kind = "AttributeInfo",
+                                Type = TryGetPropertyValue(info, "DataType", "Type")?.ToString(),
+                                Signature = info.ToString()
+                            });
+                        }
+                    }
+                }
+                catch { }
+            }
+            else
+            {
+                members.AddRange(DescribeMembers(handler, Math.Max(10, Math.Min(2000, maxMembers))));
+                try
+                {
+                    var infos = handler.GetType().GetMethod("GetAttributeInfos", Type.EmptyTypes)?.Invoke(handler, Array.Empty<object>());
+                    if (infos is IEnumerable en)
+                    {
+                        foreach (var info in en.Cast<object>().Take(100))
+                        {
+                            members.Add(new ModelContextProtocol.ObjectMember
+                            {
+                                Name = $"HandlerAttributeInfo:{TryGetPropertyValue(info, "Name") ?? info}",
+                                Kind = "AttributeInfo",
+                                Type = TryGetPropertyValue(info, "DataType", "Type")?.ToString(),
+                                Signature = info.ToString()
+                            });
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            return new ModelContextProtocol.ResponseObjectDescribe
+            {
+                Message = "OK",
+                ObjectKind = "HmiButtonEventScript",
+                ObjectPath = $"{hmiSoftwarePath}:{screenName}:{buttonName}:{eventType}.Script",
+                TypeName = script == null ? scriptProp?.PropertyType.FullName : script.GetType().FullName,
+                Members = members
+            };
         }
 
         public ResponseMessage SetUnifiedHmiButtonEventScriptCode(string hmiSoftwarePath, string screenName, string buttonName, string eventType, string scriptCode, string globalDefinitionAreaScriptCode = "", bool async = false, bool syntaxCheck = false)
         {
             return RunHmiStepTool("SetUnifiedHmiButtonEventScriptCode", meta =>
             {
-                var handler = ResolveHmiButtonEventHandlerOrThrow(hmiSoftwarePath, screenName, buttonName, eventType);
+                var handler = HmiAccess.ButtonEvent(ButtonHandlers(hmiSoftwarePath, screenName, buttonName),
+                    eventType, InvokeCreate, out _, out _);
                 var script = TryGetPropertyValue(handler, "Script");
                 if (script == null)
                 {
@@ -3542,37 +3505,11 @@ namespace TiaMcpServer.Siemens
             return item;
         }
 
-        private object ResolveHmiButtonEventHandlerOrThrow(string hmiSoftwarePath, string screenName, string buttonName, string eventType)
+        private object ButtonHandlers(string hmiSoftwarePath, string screenName, string buttonName)
         {
             var button = ResolveHmiScreenItemOrThrow(hmiSoftwarePath, screenName, buttonName);
-            var eventHandlers = TryGetPropertyValue(button, "EventHandlers");
-            if (eventHandlers == null)
-            {
-                throw new InvalidOperationException($"EventHandlers not found on '{buttonName}'.");
-            }
-
-            var create = eventHandlers.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance)
-                .FirstOrDefault(m => m.Name == "Create" && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType.IsEnum);
-            if (create == null)
-            {
-                throw new InvalidOperationException($"Create(enum) not found on {eventHandlers.GetType().FullName}.");
-            }
-
-            var enumType = create.GetParameters()[0].ParameterType;
-            var enumValue = Enum.Parse(enumType, eventType, ignoreCase: true);
-            var find = eventHandlers.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance)
-                .FirstOrDefault(m => m.Name == "Find" && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType == enumType);
-
-            var handler = find?.Invoke(eventHandlers, new[] { enumValue });
-            if (handler != null) return handler;
-
-            handler = InvokeCreate(create, eventHandlers, new[] { enumValue });
-            if (handler == null)
-            {
-                throw new InvalidOperationException($"Button event handler '{eventType}' create/find returned null.");
-            }
-
-            return handler;
+            return TryGetPropertyValue(button, "EventHandlers")
+                ?? throw new InvalidOperationException($"EventHandlers not found on '{buttonName}'.");
         }
 
         private object EnsureHmiTagTableObject(object hmiSoftware, string tagTableName)
@@ -4568,50 +4505,23 @@ namespace TiaMcpServer.Siemens
             }
         }
 
-        private static bool TrySetMultilingualText(object item, string propertyName, string text, string culture)
+        private static void SetMultilingualText(object item, string propertyName, string text, string? culture)
         {
-            try
+            var part = TryGetPropertyValue(item, propertyName)
+                ?? throw new InvalidOperationException($"Text property '{propertyName}' not found.");
+            var html = text.TrimStart().StartsWith("<body", StringComparison.OrdinalIgnoreCase)
+                ? text : $"<body><p>{SecurityElement.Escape(text) ?? string.Empty}</p></body>";
+            if (TryGetPropertyValue(part, "Items") is IEnumerable items)
             {
-                var multilingualText = TryGetPropertyValue(item, propertyName);
-                if (multilingualText == null) return false;
-
-                var html = text.TrimStart().StartsWith("<body", StringComparison.OrdinalIgnoreCase)
-                    ? text
-                    : $"<body><p>{SecurityElement.Escape(text) ?? string.Empty}</p></body>";
-
-                var items = TryGetPropertyValue(multilingualText, "Items");
-                if (items is IEnumerable en)
-                {
-                    object? first = null;
-                    object? cultureMatch = null;
-                    foreach (var it in en)
-                    {
-                        if (it == null) continue;
-                        first ??= it;
-                        var itemCulture = TryGetPropertyValue(it, "Culture")?.ToString();
-                        if (!string.IsNullOrWhiteSpace(itemCulture) &&
-                            itemCulture!.Equals(culture, StringComparison.OrdinalIgnoreCase))
-                        {
-                            cultureMatch = it;
-                            break;
-                        }
-                    }
-
-                    var target = cultureMatch ?? first;
-                    if (target != null)
-                    {
-                        if (TrySetProperty(target, "Text", html)) return true;
-                        if (TrySetEngineeringAttribute(target, "Text", html)) return true;
-                    }
-                }
-
-                if (TrySetProperty(multilingualText, "Item", html)) return true;
-                return TrySetEngineeringAttribute(multilingualText, "Text", html);
+                HmiAccess.WriteText(items, culture, html, (target, value) =>
+                    TrySetProperty(target, "Text", value) || TrySetEngineeringAttribute(target, "Text", value));
+                return;
             }
-            catch
-            {
-                return false;
-            }
+
+            // A scalar fallback cannot prove the language of an explicitly targeted write.
+            if (culture != null) throw new InvalidOperationException($"Cannot resolve text culture '{culture}'.");
+            if (!TrySetProperty(part, "Item", html) && !TrySetEngineeringAttribute(part, "Text", html))
+                throw new InvalidOperationException($"Cannot write '{propertyName}'.");
         }
 
         private static string? JsonString(JsonObject obj, string propertyName)

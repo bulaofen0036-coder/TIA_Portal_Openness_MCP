@@ -48,7 +48,7 @@
           <MultilingualTextItem ID="2" CompositionName="Items">
             <AttributeList>
               <Culture>zh-CN</Culture>
-              <Text>MCP v3: Lt only — import+compile check on 安全PLC (see SKILL LAD v3)</Text>
+              <Text>MCP v3: Lt only — import+compile check on 示例PLC (see SKILL LAD v3)</Text>
             </AttributeList>
           </MultilingualTextItem>
         </ObjectList>
@@ -87,7 +87,7 @@
           <MultilingualTextItem ID="18" CompositionName="Items">
             <AttributeList>
               <Culture>zh-CN</Culture>
-              <Text>MCP LAD v3 (Lt on 安全PLC)</Text>
+              <Text>MCP LAD v3 (Lt on 示例PLC)</Text>
             </AttributeList>
           </MultilingualTextItem>
         </ObjectList>

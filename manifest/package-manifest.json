@@ -1,10 +1,10 @@
 ﻿{
   "schemaVersion": "2026-05-25",
-  "bundleVersion": "2.7.12",
-  "packageName": "TIA_MCP_Delivery_v2.7.12_20261207",
+  "bundleVersion": "2.7.13",
+  "packageName": "TIA_MCP_Delivery_v2.7.13_20261219",
   "packageType": "tia-portal-mcp-complete-offline-delivery-bundle",
   "generatedAt": "2026-05-31T20:30:00+08:00",
-  "refreshedAt": "2026-12-07T12:35:00+08:00",
+  "refreshedAt": "2026-12-19T17:07:14+08:00",
   "target": {
     "tiaPortalMajorVersion": [
       20,

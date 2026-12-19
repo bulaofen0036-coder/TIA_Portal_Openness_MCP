@@ -896,8 +896,8 @@ namespace TiaMcpServer.Siemens
             // Siemens hardware device names legitimately contain '/', e.g. "S7-1500/ET200MP station_1".
             // An exact full-name match must therefore win BEFORE we treat '/' as a path separator,
             // otherwise such devices are impossible to address (split -> bogus group lookup -> null).
-            // Also accept the IDE-visible CPU name (a DeviceItem name, e.g. "安全PLC"/"5T车"), which differs
-            // from the parent Device name (e.g. "S7-1200 station_3"); resolve it back to its owning Device.
+            // Also accept the IDE-visible CPU name (a DeviceItem name, e.g. "示例PLC"/"DemoPLC"), which differs
+            // from the parent Device name (e.g. "S7-1200 station_1"); resolve it back to its owning Device.
             var allDevices = EnumerateAllDevices().ToList();
             var exact = allDevices.FirstOrDefault(d => d.Name.Equals(devicePath, StringComparison.OrdinalIgnoreCase));
             if (exact != null) return exact;
@@ -1124,7 +1124,7 @@ namespace TiaMcpServer.Siemens
                 .FirstOrDefault(di => di.Name.Equals(segment, StringComparison.OrdinalIgnoreCase));
 
                 // 这一段被认领了就得把**剩下的段也走完**。原来这里找到就直接返回，
-                // 后面的段整段被忽略：'安全PLC/不存在的模块' 会返回 '安全PLC' 本身。
+                // 后面的段整段被忽略：'示例PLC/不存在的模块' 会返回 '示例PLC' 本身。
                 if (deviceItem != null)
                 {
                     anchorMatched = true;
@@ -1886,17 +1886,11 @@ namespace TiaMcpServer.Siemens
 
         private static object? GetPropertyPathValue(object root, string propertyPath)
         {
-            object? current = root;
-            foreach (var part in (propertyPath ?? string.Empty).Split(new[] { '.' }, StringSplitOptions.RemoveEmptyEntries))
+            try { return HmiAccess.ReadPath(root, propertyPath); }
+            catch (Exception ex) when (ex is MissingMemberException || ex is ArgumentException)
             {
-                if (current == null) return null;
-                var t = current.GetType();
-                var p = t.GetProperty(part, BindingFlags.Public | BindingFlags.Instance);
-                if (p == null) return null;
-                if (p.GetIndexParameters().Length != 0) return null;
-                current = p.GetValue(current);
+                throw new PortalException(PortalErrorCode.NotFound, ex.Message, inner: ex);
             }
-            return current;
         }
 
         public ModelContextProtocol.ResponseObjectDescribe DescribeObject(string objectKind, string objectPath, string softwarePath = "", int maxMembers = 200)
@@ -1944,7 +1938,7 @@ namespace TiaMcpServer.Siemens
             {
                 return new ModelContextProtocol.ResponseObjectDescribe
                 {
-                    Message = "Property not found",
+                    Message = "Property resolved to null",
                     ObjectKind = objectKind,
                     ObjectPath = $"{objectPath}.{propertyPath}",
                     TypeName = null,
@@ -1995,7 +1989,7 @@ namespace TiaMcpServer.Siemens
 
             return new ModelContextProtocol.ResponseObjectValue
             {
-                Message = "OK",
+                Message = v == null ? "Property resolved to null" : "OK",
                 ObjectKind = objectKind,
                 ObjectPath = objectPath,
                 ValueType = vt?.FullName ?? (v == null ? null : v.GetType().Name),

@@ -61,10 +61,10 @@ namespace TiaMcpServer.ModelContextProtocol
             "By default the server lists only a core 'lite' roster so the tool list stays small and every host can load it; " +
             "everything else is reached through this tool plus CallTool. " +
             "USE THIS whenever the visible tools do not cover what you need, before concluding the server cannot do something. " +
-            "Search by capability words, not exact names: 'watch table', 'HMI screen', 'download', 'cross reference', 'GSD'. " +
+            "Search by name or English/Chinese keywords, e.g. 'watch table', 'HMI screen', '交叉引用', '读取优化DB', '按钮事件'. " +
             "Returns each match's exact name, parameter signature with defaults, and full description; then invoke it with CallTool.")]
         public static ResponseStringList FindTools(
-            [Description("query: space-separated words matched against tool names and descriptions, e.g. 'export watch table'. Empty lists the whole roster.")] string query = "",
+            [Description("query: capability or operation in English or Chinese, e.g. 'export watch table' or '导出监控表'. Empty lists the whole roster.")] string query = "",
             [Description("limit: max tools to return (default 12). Raise it for a broad survey.")] int limit = 12)
         {
             try
@@ -72,27 +72,11 @@ namespace TiaMcpServer.ModelContextProtocol
                 var all = AllToolMethods();
                 if (limit <= 0) limit = 12;
 
-                var terms = (query ?? "")
-                    .Split(new[] { ' ', ',', ';', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
-                    .Select(t => t.Trim().ToLowerInvariant())
-                    .Where(t => t.Length > 0)
-                    .ToArray();
-
+                var search = new ToolSearch(query);
                 var scored = new List<KeyValuePair<int, string>>();
                 foreach (var kv in all)
                 {
-                    string lname = kv.Key.ToLowerInvariant();
-                    string desc = ToolDescription(kv.Value).ToLowerInvariant();
-                    int score = 0;
-                    if (terms.Length == 0) score = 1;
-                    foreach (var t in terms)
-                    {
-                        // Name hits outrank description hits: a model searching "watch table"
-                        // wants ExportPlcWatchTable ahead of every tool that merely mentions it.
-                        if (lname == t) score += 100;
-                        else if (lname.Contains(t)) score += 20;
-                        if (desc.Contains(t)) score += 3;
-                    }
+                    int score = search.Score(kv.Key, ToolDescription(kv.Value));
                     if (score > 0) scored.Add(new KeyValuePair<int, string>(score, kv.Key));
                 }
 
@@ -102,7 +86,7 @@ namespace TiaMcpServer.ModelContextProtocol
                     {
                         Message = "No tool matches '" + query + "'. Try fewer or more general words " +
                                   "(e.g. 'watch table' instead of 'ExportPlcWatchTableToCsv'), " +
-                                  "or call FindTools with an empty query to list everything.",
+                                  "or use an empty query and raise limit to browse the roster.",
                         Meta = BridgeMeta(true),
                     };
                 }

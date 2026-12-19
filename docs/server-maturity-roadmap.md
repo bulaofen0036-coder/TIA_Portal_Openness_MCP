@@ -5,7 +5,7 @@ roadmap.** Project direction (confirmed 2026-06-17; memory
 `feedback-mcp-lower-barrier-not-features`): optimize for **降门槛 / 好用 / 正确率**, not
 feature-parity with the commercial suites. Several headline competitor features are
 **deliberately declined** below — low real benefit for this tool's job (engineering
-automation) and genuinely risky on a live machine (江夏 安全PLC is in scope).
+automation) and genuinely risky on a live machine.
 
 Competitor reference (context only, **not** targets): **T-IA Connect** (REST+MCP, F-safe,
 VCI/Git, UMAC, SiVArc) and **TIA Openness Manager** (PLCSIM unit tests, fingerprint diff,
@@ -20,7 +20,7 @@ OPC UA browser, encrypted vault, Git UI). Capability boundary table: SKILL.md §
   cast. **Fixed:** navigate to a `ConfigurationTargetInterface` (the real `IConfiguration`)
   via `Modes → PcInterfaces → TargetInterfaces`; also fixed the `StopModules` selection
   (`StopAll`, not the non-existent "StopModule").
-- **Verified** end-to-end on a real S7-1200 (江夏 安全PLC) → `state=Success, 0 errors`.
+- **Verified** end-to-end on a real S7-1200 → `state=Success, 0 errors`.
 - **Follow-up — DONE (issue #14):** first-PG/PC-interface auto-selection did bite on a multi-NIC
   PC (WLAN + VPN + PLCSIM). Routes are now ranked by IP proximity to the CPU, `DownloadToPlc`
   takes optional `pgPcInterface` / `targetIpAddress` overrides, and `CheckDownloadReadiness`
@@ -37,7 +37,7 @@ concrete user ever demands one, re-open the discussion first — don't just buil
   don't. Authoring/altering F-logic by AI on a live safety CPU is the highest-risk,
   lowest-upside thing this tool could do, and F-CPU compile has no Openness API anyway
   (SKILL.md §4). Reading *non-safety* blocks on a safety PLC already works (§10/§11, verified
-  on 安全PLC) — that is sufficient.
+  on 示例PLC) — that is sufficient.
 - **PLCSIM (Advanced) simulation / unit testing.** Needs a separate license + runtime
   (`Siemens.Simatic.Simulation.Runtime`) and a large integration, while *raising* the barrier
   (a heavy dependency most users won't have). Contradicts the 降门槛 goal.

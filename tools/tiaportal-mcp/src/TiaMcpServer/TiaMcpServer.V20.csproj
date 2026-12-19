@@ -4,8 +4,11 @@
     <Nullable>enable</Nullable>
     <LangVersion>Latest</LangVersion>
     <OutputType>Exe</OutputType>
-    <AssemblyVersion>2.7.12</AssemblyVersion>
+    <AssemblyVersion>2.7.13</AssemblyVersion>
     <AssemblyName>TiaMcpServer</AssemblyName>
+    <!-- Do not embed local source directory names in the distributed release executable. -->
+    <DebugType Condition="'$(Configuration)'=='Release'">none</DebugType>
+    <DebugSymbols Condition="'$(Configuration)'=='Release'">false</DebugSymbols>
     <BaseOutputPath>.\bin-v20</BaseOutputPath>
     <BaseIntermediateOutputPath>.\obj-v20\</BaseIntermediateOutputPath>
     <PlatformTarget>x64</PlatformTarget>

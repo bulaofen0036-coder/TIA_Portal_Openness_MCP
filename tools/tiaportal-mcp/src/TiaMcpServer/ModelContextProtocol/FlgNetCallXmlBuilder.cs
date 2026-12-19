@@ -99,25 +99,25 @@ namespace TiaMcpServer.ModelContextProtocol
         {
             Directory.CreateDirectory(reportDirectory);
             var stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-            var goldenPath = Path.Combine(workspaceRoot, "TMP_EXPORT", "Source", "5T车", "Blocks", "01_手动控制", "FC控制", "05-故障保护.xml");
+            var goldenPath = Path.Combine(workspaceRoot, "TMP_EXPORT", "Source", "DemoPLC", "Blocks", "DemoGroup", "Functions", "DemoLimit.xml");
             var generatedPath = Path.Combine(reportDirectory, "FlgNet_LimitProtect.generated_" + stamp + ".xml");
             var jsonPath = Path.Combine(reportDirectory, "flgnet_call_builder_probe_" + stamp + ".json");
             var mdPath = Path.Combine(reportDirectory, "flgnet_call_builder_probe_" + stamp + ".md");
 
             var parameters = new[]
             {
-                FlgNetCallParameter.Global("Current_Location", "Input", "Real", "21_DB_interface", "Manual", "Gantry_CurX"),
-                FlgNetCallParameter.Global("Current_Speed", "Input", "Real", "21_DB_interface", "Manual", "Gantry_FdbackSpeed"),
-                FlgNetCallParameter.Global("Max_Acc", "Input", "Real", "A0_DB_InitData", "Gantry", "ACC_Max"),
-                FlgNetCallParameter.Global("SafeRangeMax", "Input", "Real", "A0_DB_InitData", "Gantry", "RunSafePos_Max"),
-                FlgNetCallParameter.Global("SafeRangeMin", "Input", "Real", "A0_DB_InitData", "Gantry", "RunSafePos_Min"),
+                FlgNetCallParameter.Global("Current_Location", "Input", "Real", "DemoAxis", "Manual", "Position"),
+                FlgNetCallParameter.Global("Current_Speed", "Input", "Real", "DemoAxis", "Manual", "Speed"),
+                FlgNetCallParameter.Global("Max_Acc", "Input", "Real", "DemoConfig", "Axis", "Acceleration"),
+                FlgNetCallParameter.Global("SafeRangeMax", "Input", "Real", "DemoConfig", "Axis", "UpperBound"),
+                FlgNetCallParameter.Global("SafeRangeMin", "Input", "Real", "DemoConfig", "Axis", "LowerBound"),
                 FlgNetCallParameter.Constant("Location_Reserve", "Input", "Real", "500.0"),
                 FlgNetCallParameter.Constant("Force_Bool", "Input", "Bool", "0"),
                 FlgNetCallParameter.Constant("Pos_Limit", "Input", "Bool", "1"),
                 FlgNetCallParameter.Constant("Neg_Limit", "Input", "Bool", "1"),
                 FlgNetCallParameter.Global("Reset", "Input", "Bool", "复位"),
-                FlgNetCallParameter.Global("Pos_Stop", "Output", "Bool", "大车后退停止限位"),
-                FlgNetCallParameter.Global("Neg_Stop", "Output", "Bool", "大车前进停止限位")
+                FlgNetCallParameter.Global("Pos_Stop", "Output", "Bool", "DemoStopPositive"),
+                FlgNetCallParameter.Global("Neg_Stop", "Output", "Bool", "DemoStopNegative")
             };
 
             File.WriteAllText(generatedPath, BuildXml("Limit_Protect", parameters), Encoding.UTF8);

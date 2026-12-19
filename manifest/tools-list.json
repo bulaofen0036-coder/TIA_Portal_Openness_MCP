@@ -1,6 +1,6 @@
 {
-  "package": "TIA_MCP_Delivery_v2.7.12",
-  "generatedAt": "2026-12-07T11:35:13.323385+08:00",
+  "package": "TIA_MCP_Delivery_v2.7.13",
+  "generatedAt": "2026-12-19T17:10:40.342234+08:00",
   "source": "live MCP tools/list of TiaMcpServer.exe",
   "toolCount": 239,
   "note": "Full roster (--profile full). The default lite profile lists only the core tools; the rest stay reachable via FindTools + CallTool. Runtime tools/list remains authoritative.",
@@ -118,7 +118,7 @@
         "designJson",
         "strict"
       ],
-      "description": "[L2][HMI-Unified] PREFERRED for natural-language HMI design. Apply a complete JSON layout spec to a screen in one call: screen size + multiple controls (Button/Rectangle/IOField/Text) with positions, text, and properties. Use item type \"Text\" (HmiText) for static text labels/titles/field captions — a Rectangle has no Text property and renders blank if given text. Requires: Connect + OpenProject + EnsureUnifiedHmiScreen. Better than calling EnsureUnifiedHmiScreenItem multiple times: one call places many controls (V21: 100 controls in about 9 s), while one call per control adds a full model round trip per control. Per item, besides name/type/left/top/width/height/text/properties, optional parts: font {Size, Weight, Name} e.g. {\"Size\": 28, \"Weight\": \"Bold\"} (Weight and Name take the TIA enum names, e.g. Normal/Bold, SiemensSans), content {...}, padding {...}. Read a value back with GetObjectProperty(objectKind='HmiScreenItem', objectPath='<hmiSoftware>:<screen>:<item>', propertyPath='Font.Size'). Use BuildUnifiedHmiLayoutDesignJson to generate the JSON from a grid description."
+      "description": "[L2][HMI-Unified] PREFERRED for natural-language HMI design. Apply a complete JSON layout spec to a screen in one call: screen size + multiple controls (Button/Rectangle/IOField/Text) with positions, text, and properties. Use item type \"Text\" (HmiText) for static text labels/titles/field captions — a Rectangle has no Text property and renders blank if given text. Requires: Connect + OpenProject + EnsureUnifiedHmiScreen. Better than calling EnsureUnifiedHmiScreenItem multiple times: one call places many controls (V21: 100 controls in about 9 s), while one call per control adds a full model round trip per control. For text, optional item.culture selects an exact project language (e.g. en-AU). Missing requested languages fail without writing another language. Per item, besides name/type/left/top/width/height/text/properties, optional parts: font {Size, Weight, Name} e.g. {\"Size\": 28, \"Weight\": \"Bold\"} (Weight and Name take the TIA enum names, e.g. Normal/Bold, SiemensSans), content {...}, padding {...}. Read a value back with GetObjectProperty(objectKind='HmiScreenItem', objectPath='<hmiSoftware>:<screen>:<item>', propertyPath='Font.Size'). Use BuildUnifiedHmiLayoutDesignJson to generate the JSON from a grid description."
     },
     {
       "name": "ApplyUnifiedHmiTheme",
@@ -616,7 +616,7 @@
         "softwarePath",
         "groupPath"
       ],
-      "description": "[L2][PLC-Software] Create a (nested) program-block group/folder, creating any missing parent groups along the path. Idempotent — returns ok if the group already exists. groupPath uses '/' separators relative to 'Program blocks' root, e.g. '01_手动控制/手动意图'. Requires: Connect + OpenProject. Use this to set up the 手动/手自动接口/自动 layer folders, then MoveBlockToGroup to organize blocks into them."
+      "description": "[L2][PLC-Software] Create a (nested) program-block group/folder, creating any missing parent groups along the path. Idempotent — returns ok if the group already exists. groupPath uses '/' separators relative to 'Program blocks' root, e.g. 'DemoGroup/手动意图'. Requires: Connect + OpenProject. Use this to set up the 手动/手自动接口/自动 layer folders, then MoveBlockToGroup to organize blocks into them."
     },
     {
       "name": "CreatePlcTagTable",
@@ -905,7 +905,7 @@
         "eventType",
         "maxMembers"
       ],
-      "description": "[L2][HMI-Unified]Describe a Unified HMI button event handler Script property and its current object members/attributes."
+      "description": "[L2][HMI-Unified]Describe a Unified HMI button event handler Script property and its current object members/attributes without creating a missing handler. eventType: Down (press), Up (release), Tapped (click), Activated, Deactivated, KeyDown, KeyUp, ContextTapped, None. Use a named event supported by the current control."
     },
     {
       "name": "Disconnect",
@@ -1024,7 +1024,7 @@
         "buttonName",
         "eventType"
       ],
-      "description": "[L2][HMI-Unified]Ensure a Unified HMI button event handler exists and return its API shape. eventType must match HmiButtonEventType."
+      "description": "[L2][HMI-Unified]Ensure a Unified HMI button event handler exists and return its API shape. eventType: Down (press), Up (release), Tapped (click), Activated, Deactivated, KeyDown, KeyUp, ContextTapped, None. Use a named event supported by the current control."
     },
     {
       "name": "EnsureUnifiedHmiConnection",
@@ -1242,7 +1242,7 @@
         "devicePath",
         "exportPath"
       ],
-      "description": "[L2][Hardware] Read-only: export a device's hardware configuration to an AutomationML (CAx) .aml file. The file contains the configured IP address, subnet/mask, PROFINET device name and topology — info GetDeviceItemNetworkInfo omits. devicePath is the station/device path from GetProjectTree (e.g. 'S7-1200 station_3'). exportPath may be a folder (file named <device>.aml) or a full .aml path. Does NOT modify the project or go online."
+      "description": "[L2][Hardware] Read-only: export a device's hardware configuration to an AutomationML (CAx) .aml file. The file contains the configured IP address, subnet/mask, PROFINET device name and topology — info GetDeviceItemNetworkInfo omits. devicePath is the station/device path from GetProjectTree (e.g. 'S7-1200 station_1'). exportPath may be a folder (file named <device>.aml) or a full .aml path. Does NOT modify the project or go online."
     },
     {
       "name": "ExportHmiConnection",
@@ -1414,7 +1414,7 @@
         "query",
         "limit"
       ],
-      "description": "[L0][Meta] Search the FULL tool roster, including tools not listed in this session. By default the server lists only a core 'lite' roster so the tool list stays small and every host can load it; everything else is reached through this tool plus CallTool. USE THIS whenever the visible tools do not cover what you need, before concluding the server cannot do something. Search by capability words, not exact names: 'watch table', 'HMI screen', 'download', 'cross reference', 'GSD'. Returns each match's exact name, parameter signature with defaults, and full description; then invoke it with CallTool."
+      "description": "[L0][Meta] Search the FULL tool roster, including tools not listed in this session. By default the server lists only a core 'lite' roster so the tool list stays small and every host can load it; everything else is reached through this tool plus CallTool. USE THIS whenever the visible tools do not cover what you need, before concluding the server cannot do something. Search by name or English/Chinese keywords, e.g. 'watch table', 'HMI screen', '交叉引用', '读取优化DB', '按钮事件'. Returns each match's exact name, parameter signature with defaults, and full description; then invoke it with CallTool."
     },
     {
       "name": "GenerateAcceptanceReport",
@@ -2941,7 +2941,7 @@
         "async",
         "syntaxCheck"
       ],
-      "description": "[L2][HMI-Unified]Set ScriptCode on a Unified HMI button event ScriptDynamization. SyntaxCheck is OFF by default because on TIA V21 it can crash the Portal process and lose the script (issue #36); pass syntaxCheck=true only when you need that evidence."
+      "description": "[L2][HMI-Unified]Set ScriptCode on a Unified HMI button event ScriptDynamization. SyntaxCheck is OFF by default because on TIA V21 it can crash the Portal process and lose the script (issue #36); pass syntaxCheck=true only when you need that evidence. eventType: Down (press), Up (release), Tapped (click), Activated, Deactivated, KeyDown, KeyUp, ContextTapped, None. Use a named event supported by the current control."
     },
     {
       "name": "SetWatchTableModifyValue",

@@ -148,7 +148,7 @@ More: [AI assistant](https://aeenhance.com/assistant) · [Online debugging](http
   `ImportFromDocuments` / `ImportBlocksFromDocuments` read/write the diff-friendly
   SIMATIC SD text format (`.s7dcl` + `.s7res`) on V20+ and are flagged *PREFERRED on
   V21+*. The SimaticML XML chain remains for backward compatibility.
-- **235 tools** across project, hardware, PLC, HMI, and online operations,
+- [**239 tools**](manifest/tools-list.json) across project, hardware, PLC, HMI, and online operations,
   layered `[L0]`/`[L1]`/`[L2]` so a normal session only needs L0 + L1.
 
 ## Requirements
@@ -179,12 +179,13 @@ More: [AI assistant](https://aeenhance.com/assistant) · [Online debugging](http
    **Claude Desktop / Claude Code / Cursor / VS Code** (existing config backed up
    as `.bak`, other servers preserved). Restart the AI client to load it.
    Options: `config --host vscode` (or `claude|claude-code|cursor`), `config --print`
-   to copy a snippet manually. The server lists **65 core tools of 235 by default**
-   (about 57 KB instead of 196 KB of tool schema per turn) so weaker models are not drowned
-   and VS Code/Copilot's 128-tool cap and Windsurf's 100 never trip. Nothing is lost: the
-   model reaches every other tool on demand with `FindTools("plain words")` +
-   `CallTool(name, argumentsJson)`, and the handshake instructions tell it so. Pass
-   `config --full` to list the whole tool surface instead.
+   to copy a snippet manually. The default profile lists **65 core tools**. Use
+   `FindTools("watch table")` or `FindTools("导出监控表")` to see matching signatures.
+   Call a listed tool directly. For a hidden tool, use `CallTool(name, argumentsJson)`.
+   Pass `config --full` to list all tools if your client supports that many.
+   In Unified HMI, use `Down`, `Up` or `Tapped` for button events. Describing an
+   event never creates a handler. For screen text, specify the item’s `culture`
+   to target one project language. A missing language produces an item error.
    If anything fails to connect, run `tia.cmd doctor` (v2.2.8): a one-shot environment
    check (TIA install, exe/version match, Openness group, host registration) with the
    exact fix per problem; `--fix` auto-adds the Openness group. Since v2.2.7 the exe also **self-routes**: if it was

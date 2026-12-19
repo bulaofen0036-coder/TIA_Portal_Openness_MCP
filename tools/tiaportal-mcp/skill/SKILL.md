@@ -7,7 +7,7 @@ description: Drive Siemens TIA Portal (博途) end-to-end through the TiaMcpServ
 
 This is the operating skill for TIA Portal MCP automation. The
 companion plugin lives at `tools/tiaportal-mcp/`. It exposes on the order of
-**235** MCP tools (default lite profile lists 65; exact runtime set: call `tools/list` on the running server) covering
+**239** MCP tools (default lite profile lists 65; exact runtime set: call `tools/list` on the running server) covering
 project, hardware, PLC, HMI, and online operations.
 
 ## 0. Always start here
@@ -28,7 +28,7 @@ it; otherwise inspect with `DescribeObject`/`DescribeService` first, then call
 
 ## 0.1 弱模型 / 新手：你一辈子只需要这 15 个工具（其余的先忽略）
 
-This server exposes ~190 tools. **You do NOT need most of them.** A small or
+**You do NOT need most of them.** A small or
 non-expert model should pick **only** from this whitelist and ignore everything
 else unless one of these tools' output explicitly tells you to call another:
 
@@ -50,9 +50,9 @@ else unless one of these tools' output explicitly tells you to call another:
 参数名时，照本表/§8 的"精确参数名"抄，不要猜。HMI 美化看 §12，库复用看 §15。
 
 **降门槛三件套(已内置，弱模型友好):**
-- **Lite 工具档位（默认）** — `tools/list` 默认只暴露 65 个核心工具(全部 235 个)，其余用
-  `FindTools` + `CallTool` 随用随取；弱模型不会在工具海里选错，VS Code 的 128 工具上限也不再爆。
-  会动 CPU 或删工程数据的 7 个工具(DownloadToPlc / GoOnline / SetWatchTableModifyValue / Delete*)
+- **Lite 工具档位（默认）** — `tools/list` 默认只暴露 65 个核心工具，其余用
+  `FindTools` 查找，按返回提示直接调用或经 `CallTool` 调用。支持中英文关键词，如 `监控表`、`导出监控表`、`button event`。
+  涉及 CPU 操作或删除工程数据的指定工具(DownloadToPlc / GoOnline / SetWatchTableModifyValue / Delete*)
   始终以本名列出，`CallTool` 拒绝转发它们。要全量：`--profile full` 或 `TIA_MCP_PROFILE=full`，
   一键写入宿主配置：`tia config --full`。
 - **参数容错** — `softwarePath` 现在容忍多余空格/大小写，单 PLC 工程或唯一匹配时
@@ -467,18 +467,18 @@ GetOnlineState / CheckDownloadReadiness       ← read-only diagnostics
 Disconnect
 ```
 
-### Real-write on a Chinese-named device (verified 2026-05-11 against `安全PLC`)
+### Real-write on a Chinese-named device (verified 2026-05-11 against `示例PLC`)
 
 ```
 Connect
-GetProject                                     → "江夏测试项目V21-260511"
-AttachToOpenProject(projectName="江夏测试项目V21-260511")
-GetProjectTree                                → discover "PlcSoftware: 安全PLC"
-PlcBuildAndImport(softwarePath="安全PLC", kind="tagtable", json=…, dryRun=false) → 10s, ok
-PlcBuildAndImport(softwarePath="安全PLC", kind="globaldb", json=…, dryRun=false) → 5s, ok
-PlcBuildAndImport(softwarePath="安全PLC", kind="fc",       json=…, dryRun=false) → 5s, ok
-GetBlocks(softwarePath="安全PLC", namePattern="MCPVerify_*") → confirms imported blocks
-CompileSoftware(softwarePath="安全PLC")        → 18s, errorCount=0 (warnings ok)
+GetProject                                     → "Demo_Project_V21"
+AttachToOpenProject(projectName="Demo_Project_V21")
+GetProjectTree                                → discover "PlcSoftware: 示例PLC"
+PlcBuildAndImport(softwarePath="示例PLC", kind="tagtable", json=…, dryRun=false) → 10s, ok
+PlcBuildAndImport(softwarePath="示例PLC", kind="globaldb", json=…, dryRun=false) → 5s, ok
+PlcBuildAndImport(softwarePath="示例PLC", kind="fc",       json=…, dryRun=false) → 5s, ok
+GetBlocks(softwarePath="示例PLC", namePattern="MCPVerify_*") → confirms imported blocks
+CompileSoftware(softwarePath="示例PLC")        → 18s, errorCount=0 (warnings ok)
 CheckDownloadReadiness / GetOnlineState        → ready=true / state=Offline
 SaveProject → Disconnect
 ```
@@ -581,7 +581,7 @@ several instructions does NOT re-import** (export grammar ≠ import grammar). V
 (all from real-block *exports*) **fail `ImportFromDocuments`** with a generic "Failed importing".
 The **import-verified** forms are below.
 
-**Real-block verified vocabulary — IMPORT forms** (江夏5T车, hand-authored blocks, compile 0 errors,
+**Real-block verified vocabulary — IMPORT forms** (hand-authored blocks, compile 0 errors,
 2026-06-11). ⚠️ author the import form (left), never the export form (right):
 
 | Need | S7DCL **import** form (author this) | Export form (do NOT author) |
@@ -612,8 +612,7 @@ cannot hold LAD networks — author in LAD when you need the mix. See cookbook
 
 **Per-network LAD/SCL judgment** — author **LAD** for interlock / limit / brake-timer / workstep-trigger
 / indicator logic (electricians read power-flow); keep **SCL** for arithmetic/scaling, multi-param
-FC/FB calls, state machines, comms, complex condition aggregation. **Do not force LAD.** (Validated on
-江夏5T车: 02/03/04/09 + A3_2/3/5 reauthored mixed, 0 errors; A0_1/A4_1/comms kept SCL.)
+FC/FB calls, state machines, comms, complex condition aggregation. **Do not force LAD.**
 
 Import (verified MCP workflow, 2026-06-11):
 ```
@@ -761,7 +760,7 @@ DSL. Verified ops: `assignment`, `if`, `else`, `endif`, `line`, `token`,
 - `String`/`WString` outputs may compile-error in some safety standard groups;
   test with `dryRun=true` first.
 
-## 11. LAD v2 — extended instructions (verified 2026-05-11 against `安全PLC`, errorCount=0)
+## 11. LAD v2 — extended instructions (verified 2026-05-11 against `示例PLC`, errorCount=0)
 
 A second cookbook FC adds 10 more instructions on top of §9. Imports cleanly
 and compiles with errorCount=0 on Safety PLC standard side:
@@ -1001,7 +1000,7 @@ Root cause + fix in `Portal.cs::DownloadToPlc` (each step verified against the V
 3. Reflection-invoke failures are now unwrapped (`TargetInvocationException`) so the caller sees
    the real reason.
 
-**Verified 2026-06-17 on a real S7-1200 (江夏 安全PLC): `DownloadToPlc` →
+**Verified 2026-06-17 on a real S7-1200: `DownloadToPlc` →
 `state=Success, 0 errors` (stop → download existing program → restart).**
 
 `CheckDownloadReadiness` is project-side only (`ready=true` ⇒ blocks consistent + a network

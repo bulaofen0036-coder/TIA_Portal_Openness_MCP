@@ -24,7 +24,7 @@ namespace TiaMcpServer.ModelContextProtocol
             new FixtureRule("scl-fc", "FC_StartStop.xml", Array.Empty<string>(), "SCL FC 金样本", new[] { "SW.Blocks.FC", "StructuredText" }),
             new FixtureRule(
                 "lad-flgnet",
-                Path.Combine("..", "Source", "5T车", "Blocks", "01_手动控制", "FC控制", "05-故障保护.xml"),
+                Path.Combine("..", "Source", "DemoPLC", "Blocks", "DemoGroup", "Functions", "DemoLimit.xml"),
                 new[] { Path.Combine("Limit_Protect_roundtrip.xml", "Limit_Protect.xml") },
                 "LAD/FlgNet 金样本",
                 new[] { "SW.Blocks.FC", "FlgNet" }),

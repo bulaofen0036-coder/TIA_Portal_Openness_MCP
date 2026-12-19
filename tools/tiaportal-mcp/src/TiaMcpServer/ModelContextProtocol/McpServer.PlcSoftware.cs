@@ -411,7 +411,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ApplyUnifiedHmiScreenDesignJson"), Description("[L2][HMI-Unified] PREFERRED for natural-language HMI design. Apply a complete JSON layout spec to a screen in one call: screen size + multiple controls (Button/Rectangle/IOField/Text) with positions, text, and properties. Use item type \"Text\" (HmiText) for static text labels/titles/field captions — a Rectangle has no Text property and renders blank if given text. Requires: Connect + OpenProject + EnsureUnifiedHmiScreen. Better than calling EnsureUnifiedHmiScreenItem multiple times: one call places many controls (V21: 100 controls in about 9 s), while one call per control adds a full model round trip per control. Per item, besides name/type/left/top/width/height/text/properties, optional parts: font {Size, Weight, Name} e.g. {\"Size\": 28, \"Weight\": \"Bold\"} (Weight and Name take the TIA enum names, e.g. Normal/Bold, SiemensSans), content {...}, padding {...}. Read a value back with GetObjectProperty(objectKind='HmiScreenItem', objectPath='<hmiSoftware>:<screen>:<item>', propertyPath='Font.Size'). Use BuildUnifiedHmiLayoutDesignJson to generate the JSON from a grid description.")]
+        [McpServerTool(Name = "ApplyUnifiedHmiScreenDesignJson"), Description("[L2][HMI-Unified] PREFERRED for natural-language HMI design. Apply a complete JSON layout spec to a screen in one call: screen size + multiple controls (Button/Rectangle/IOField/Text) with positions, text, and properties. Use item type \"Text\" (HmiText) for static text labels/titles/field captions — a Rectangle has no Text property and renders blank if given text. Requires: Connect + OpenProject + EnsureUnifiedHmiScreen. Better than calling EnsureUnifiedHmiScreenItem multiple times: one call places many controls (V21: 100 controls in about 9 s), while one call per control adds a full model round trip per control. For text, optional item.culture selects an exact project language (e.g. en-AU). Missing requested languages fail without writing another language. Per item, besides name/type/left/top/width/height/text/properties, optional parts: font {Size, Weight, Name} e.g. {\"Size\": 28, \"Weight\": \"Bold\"} (Weight and Name take the TIA enum names, e.g. Normal/Bold, SiemensSans), content {...}, padding {...}. Read a value back with GetObjectProperty(objectKind='HmiScreenItem', objectPath='<hmiSoftware>:<screen>:<item>', propertyPath='Font.Size'). Use BuildUnifiedHmiLayoutDesignJson to generate the JSON from a grid description.")]
         public static ResponseMessage ApplyUnifiedHmiScreenDesignJson(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
             [Description("screenName: target screen name")] string screenName,
@@ -1751,12 +1751,12 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "EnsureUnifiedHmiButtonEventHandler"), Description("[L2][HMI-Unified]Ensure a Unified HMI button event handler exists and return its API shape. eventType must match HmiButtonEventType.")]
+        [McpServerTool(Name = "EnsureUnifiedHmiButtonEventHandler"), Description("[L2][HMI-Unified]Ensure a Unified HMI button event handler exists and return its API shape. " + HmiAccess.EventHelp)]
         public static ResponseMessage EnsureUnifiedHmiButtonEventHandler(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
             [Description("screenName: target screen name")] string screenName,
             [Description("buttonName: HMI button item name")] string buttonName,
-            [Description("eventType: HmiButtonEventType value, e.g. Tapped, Down, Up; use ListUnifiedHmiApiTypes('HmiButtonEventType') to inspect")] string eventType)
+            [Description(HmiAccess.EventHelp)] string eventType)
         {
             try
             {
@@ -1768,12 +1768,12 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "DescribeUnifiedHmiButtonEventScript"), Description("[L2][HMI-Unified]Describe a Unified HMI button event handler Script property and its current object members/attributes.")]
+        [McpServerTool(Name = "DescribeUnifiedHmiButtonEventScript"), Description("[L2][HMI-Unified]Describe a Unified HMI button event handler Script property and its current object members/attributes without creating a missing handler. " + HmiAccess.EventHelp)]
         public static ResponseObjectDescribe DescribeUnifiedHmiButtonEventScript(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
             [Description("screenName: target screen name")] string screenName,
             [Description("buttonName: HMI button item name")] string buttonName,
-            [Description("eventType: enum value, e.g. Tapped, Down, Up")] string eventType,
+            [Description(HmiAccess.EventHelp)] string eventType,
             [Description("maxMembers: max member count")] int maxMembers = 200)
         {
             try
@@ -1803,12 +1803,12 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "SetUnifiedHmiButtonEventScriptCode"), Description("[L2][HMI-Unified]Set ScriptCode on a Unified HMI button event ScriptDynamization. SyntaxCheck is OFF by default because on TIA V21 it can crash the Portal process and lose the script (issue #36); pass syntaxCheck=true only when you need that evidence.")]
+        [McpServerTool(Name = "SetUnifiedHmiButtonEventScriptCode"), Description("[L2][HMI-Unified]Set ScriptCode on a Unified HMI button event ScriptDynamization. SyntaxCheck is OFF by default because on TIA V21 it can crash the Portal process and lose the script (issue #36); pass syntaxCheck=true only when you need that evidence. " + HmiAccess.EventHelp)]
         public static ResponseMessage SetUnifiedHmiButtonEventScriptCode(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
             [Description("screenName: target screen name")] string screenName,
             [Description("buttonName: HMI button item name")] string buttonName,
-            [Description("eventType: enum value, e.g. Tapped, Down, Up")] string eventType,
+            [Description(HmiAccess.EventHelp)] string eventType,
             [Description("scriptCode: JavaScript code for the event")] string scriptCode,
             [Description("globalDefinitionAreaScriptCode: optional global definitions for the script")] string globalDefinitionAreaScriptCode = "",
             [Description("async: whether the script is async")] bool async = false,
@@ -3838,7 +3838,7 @@ namespace TiaMcpServer.ModelContextProtocol
             " a substring (e.g. 'protection', 'putget', 'ip'). NOTE: GetAttributeInfos() does not enumerate every gettable" +
             " attribute on all CPUs, so absence here means 'not enumerated', not a guaranteed 'no interface'.")]
         public static ResponseJsonReport DumpDeviceAttributes(
-            [Description("devicePath: device name, CPU/program name, or full name (e.g. 'S7-1200 station_3', '安全PLC', 'S7-1500/ET200MP station_1').")] string devicePath,
+            [Description("devicePath: device name, CPU/program name, or full name (e.g. 'S7-1200 station_1', '示例PLC', 'S7-1500/ET200MP station_1').")] string devicePath,
             [Description("nameFilter: optional case-insensitive substring to narrow attribute names (e.g. 'protection'). Empty = all.")] string? nameFilter = null)
         {
             try

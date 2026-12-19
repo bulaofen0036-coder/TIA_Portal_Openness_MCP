@@ -1492,7 +1492,7 @@ namespace TiaMcpServer
                 ? Path.Combine(workspaceRoot, "docs", "hmi_templates")
                 : options.HmiTemplateDirectory!;
             var plcExportDirectory = string.IsNullOrWhiteSpace(options.PlcExportDirectory)
-                ? Path.Combine(workspaceRoot, "TMP_EXPORT", "Source", "5T车", "Blocks")
+                ? Path.Combine(workspaceRoot, "TMP_EXPORT", "Source", "DemoPLC", "Blocks")
                 : options.PlcExportDirectory!;
             var outputPath = string.IsNullOrWhiteSpace(options.HmiTemplateMappingPath)
                 ? Path.Combine(workspaceRoot, "reports", "hmi_template_plc_mapping", "hmi_template_mapping.skeleton.json")
@@ -2249,7 +2249,7 @@ namespace TiaMcpServer
                 ? Path.Combine(workspaceRoot, "docs", "hmi_templates")
                 : options.HmiTemplateDirectory!;
             var plcExportDirectory = string.IsNullOrWhiteSpace(options.PlcExportDirectory)
-                ? Path.Combine(workspaceRoot, "TMP_EXPORT", "Source", "5T车", "Blocks")
+                ? Path.Combine(workspaceRoot, "TMP_EXPORT", "Source", "DemoPLC", "Blocks")
                 : options.PlcExportDirectory!;
             var reportDir = string.IsNullOrWhiteSpace(options.HmiTemplatePlcMappingReportDirectory)
                 ? Path.Combine(workspaceRoot, "reports", "hmi_template_plc_mapping")
@@ -2890,16 +2890,16 @@ namespace TiaMcpServer
 
             var aliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
-                ["drive-axis-control|Cmd_Axis_Reset"] = "HMI_Data.大车复位",
-                ["drive-axis-control|Cmd_Axis_JogFwd"] = "HMI_Data.大车向前",
-                ["drive-axis-control|Cmd_Axis_JogRev"] = "HMI_Data.大车向后",
-                ["equipment-overview|Sys_Auto"] = "Global_Data.CMS.Auto",
-                ["equipment-overview|Sys_Fault"] = "A5_DB2_Faults_DB.Sys_Fault_Flag",
-                ["equipment-overview|Cmd_Stop"] = "21_DB_interface.Auto.Stop",
-                ["equipment-overview|Cmd_Reset"] = "21_DB_interface.Auto.Reset",
-                ["hmi-data-export-probe|HMI_RunEnable"] = "HMI_Data.总运行使能",
-                ["hmi-data-export-probe|HMI_GantryForward"] = "HMI_Data.大车向前",
-                ["hmi-data-export-probe|HMI_GantrySpeedSet"] = "HMI_Data.大车频率给定"
+                ["drive-axis-control|Cmd_Axis_Reset"] = "DemoAxis.Reset",
+                ["drive-axis-control|Cmd_Axis_JogFwd"] = "DemoAxis.JogFwd",
+                ["drive-axis-control|Cmd_Axis_JogRev"] = "DemoAxis.JogRev",
+                ["equipment-overview|Sys_Auto"] = "DemoSystem.Auto",
+                ["equipment-overview|Sys_Fault"] = "DemoSystem.Fault",
+                ["equipment-overview|Cmd_Stop"] = "DemoSystem.Stop",
+                ["equipment-overview|Cmd_Reset"] = "DemoSystem.Reset",
+                ["hmi-data-export-probe|HMI_RunEnable"] = "DemoSystem.RunEnable",
+                ["hmi-data-export-probe|HMI_GantryForward"] = "DemoAxis.JogFwd",
+                ["hmi-data-export-probe|HMI_GantrySpeedSet"] = "DemoAxis.SpeedSet"
             };
 
             var key = (templateName ?? "") + "|" + (hmiTag ?? "");
@@ -2927,7 +2927,7 @@ namespace TiaMcpServer
             }
 
             mappedPlcTag = NormalizePlcSymbol(candidate.Symbol);
-            ruleName = "builtin-5t-hmi-template-alias-v1";
+            ruleName = "builtin-demo-hmi-template-alias-v1";
             evidence = "Template=" + templateName + ", HmiTag=" + hmiTag + ", OriginalPlcTag=" + originalPlcTag +
                        ", MappedPlcTag=" + mappedPlcTag + ", DataType=" + candidate.DataType +
                        ", Source=offline PLC export catalog.";

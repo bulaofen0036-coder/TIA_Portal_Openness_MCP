@@ -41,6 +41,14 @@ $blockRx = [regex]::new(
 # (CallTool rendered as argumentsJson='{\:\,\:\}').
 $segRx = [regex]'"(?<seg>(?:[^"\\]|\\.)*)"'
 
+# Event descriptions share the same constant as parameter help. Include it in the public matrix.
+if ($text.Contains('HmiAccess.EventHelp')) {
+    $access = [System.IO.File]::ReadAllText((Join-Path $root "tools\tiaportal-mcp\src\TiaMcpServer\ModelContextProtocol\HmiAccess.cs"))
+    $eventHelp = [regex]::Match($access, 'const string EventHelp\s*=\s*("(?:[^"\\]|\\.)*")')
+    if (-not $eventHelp.Success) { throw "Cannot resolve HmiAccess.EventHelp" }
+    $text = $text.Replace('HmiAccess.EventHelp', $eventHelp.Groups[1].Value)
+}
+
 $tools = New-Object System.Collections.Generic.List[object]
 foreach ($m in $blockRx.Matches($text)) {
     $name = $m.Groups['name'].Value

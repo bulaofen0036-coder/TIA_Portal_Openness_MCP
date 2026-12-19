@@ -34,7 +34,7 @@ VCI 明确拒绝（真实项目里遇到过一个这样的 FB），这类块进�
 
 ```json
 {
-  "enginePath": "E:\\PID博途块\\MCP\\_bulaofen_release\\runtime\\v21\\TiaMcpServer.exe",
+  "enginePath": "C:\\TIA_MCP\\runtime\\v21\\TiaMcpServer.exe",
   "tiaMajorVersion": 21,
   "workspaceFolder": "C:\\path\\to\\your-git-worktree",
   "workspaceName": "git",
