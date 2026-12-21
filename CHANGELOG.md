@@ -1,5 +1,12 @@
 ﻿# Change Log
 
+## [Unreleased]
+
+### Added
+
+- `DumpUnifiedHmiScreenBindings`: read-only structured dump of existing Unified HMI screen items, including tag dynamizations, event-handler scripts, property event handlers and pressed-state tags. Supports type filtering, offset/limit paging and full JSON output to a file; included in the default lite roster. Prepared with AI assistance and verified against a real TIA Portal V20 project (TIA V20, WinCC Unified).
+
+
 ## [2.7.13] - 2026-12-19 - 工具搜索与 Unified HMI 修复
 
 - `FindTools` 支持中英文常用关键词。输入“监控表”优先列出查看工具，输入“导出监控表”优先列出导出工具。默认列出 65 个工具，完整清单共 239 个。

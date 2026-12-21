@@ -1,4 +1,4 @@
-﻿using ModelContextProtocol.Server;
+using ModelContextProtocol.Server;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -47,6 +47,8 @@ namespace TiaMcpServer.ModelContextProtocol
             // cannot read its own HMI compile errors, so it has to hand the project back to the
             // engineer to compile in the UI (#24).
             "CompileAndDiagnoseHmi",
+            // Read-only structured inspection of existing Unified HMI bindings/events; avoids blind edits.
+            "DumpUnifiedHmiScreenBindings",
             // L1 — hardware
             "AddDeviceWithFallback", "SearchHardwareCatalog", "ConnectDeviceNodesToProfinetSubnet",
             // Golden-path tools referenced by ServerInstructions / GetAuthoringGuide

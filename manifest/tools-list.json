@@ -1,8 +1,8 @@
 {
   "package": "TIA_MCP_Delivery_v2.7.13",
-  "generatedAt": "2026-12-19T17:10:40.342234+08:00",
+  "generatedAt": "2026-12-21T20:58:44.002769+08:00",
   "source": "live MCP tools/list of TiaMcpServer.exe",
-  "toolCount": 239,
+  "toolCount": 240,
   "note": "Full roster (--profile full). The default lite profile lists only the core tools; the rest stay reachable via FindTools + CallTool. Runtime tools/list remains authoritative.",
   "tools": [
     {
@@ -957,6 +957,22 @@
         "nameFilter"
       ],
       "description": "[L2][Category:Hardware][PreCondition:Connect+OpenProject] Read-only inventory of EVERY Openness attribute exposed on a device's items (CPU, modules, interfaces, ports): name, access mode (read-only vs read/write), current value, value type. Run this ONCE per CPU/firmware to learn what is actually exposed, then drive hardware reads/writes from that ground truth instead of guessing attribute names. Optional nameFilter narrows to attributes whose name contains a substring (e.g. 'protection', 'putget', 'ip'). NOTE: GetAttributeInfos() does not enumerate every gettable attribute on all CPUs, so absence here means 'not enumerated', not a guaranteed 'no interface'."
+    },
+    {
+      "name": "DumpUnifiedHmiScreenBindings",
+      "layer": "L2",
+      "domain": "HMI-Unified",
+      "method": "DumpUnifiedHmiScreenBindings",
+      "returnType": "",
+      "parameters": [
+        "hmiSoftwarePath",
+        "screenName",
+        "itemTypes",
+        "offset",
+        "limit",
+        "outputPath"
+      ],
+      "description": "[L2][HMI-Unified][READ-ONLY] Dump every Unified HMI screen item with its text, scalar properties, InputBehavior, Dynamizations (including TagDynamization tag names), EventHandlers (including ScriptCode), PropertyEventHandlers and PressedStateTags. Solves the gap where GetHmiScreenItemDetails only returns simple attributes and GetObjectProperty cannot enumerate nested dynamization/event objects. Use itemTypes to filter (e.g. 'HmiButton,HmiIOField,HmiToggleSwitch,HmiSymbolicIOField'), offset/limit to page, or outputPath to write the complete JSON to a local file. Requires Connect/AttachToOpenProject."
     },
     {
       "name": "EnsureOpennessUserGroup",

@@ -84,11 +84,11 @@
     }
   },
   "capabilities": {
-    "mcpToolCount": 239,
+    "mcpToolCount": 240,
     "mcpToolLayers": {
       "L0": 9,
       "L1": 38,
-      "L2": 164
+      "L2": 165
     },
     "newToolsThisRelease": [
       "HealthCheck (v2.4.0)",

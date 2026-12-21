@@ -192,7 +192,7 @@ GetVersionControlStatus(changedOnly=true)
 
 ## 工具档位：精简（默认）与完整
 
-[完整清单](manifest/tools-list.json)包含 **239 个工具**。精简档默认列出 **65 个**，减少发送给模型的工具描述。其余工具可通过 `FindTools` 查找。实际数量以当前引擎的 `tools/list` 为准。
+[完整清单](manifest/tools-list.json)包含 **240 个工具**。精简档默认列出 **66 个**，减少发送给模型的工具描述。其余工具可通过 `FindTools` 查找。实际数量以当前引擎的 `tools/list` 为准。
 
 | 想做的事 | 搜索示例 | 目标工具 |
 |---|---|---|

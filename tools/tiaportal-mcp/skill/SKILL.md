@@ -7,7 +7,7 @@ description: Drive Siemens TIA Portal (博途) end-to-end through the TiaMcpServ
 
 This is the operating skill for TIA Portal MCP automation. The
 companion plugin lives at `tools/tiaportal-mcp/`. It exposes on the order of
-**239** MCP tools (default lite profile lists 65; exact runtime set: call `tools/list` on the running server) covering
+**240** MCP tools (default lite profile lists 66; exact runtime set: call `tools/list` on the running server) covering
 project, hardware, PLC, HMI, and online operations.
 
 ## 0. Always start here
@@ -813,6 +813,16 @@ Stage both XML files to a temp folder, import **FC then FB** with
 entries with **different** `UId`s (two `IdentCon`s) — see `07-操作选择.xml` in a
 full repo export if you have one; otherwise follow the `MCPVerify_FB_LAD_v3`
 export in `lad-cookbook`.
+
+### Inspecting existing Unified HMI bindings
+
+Use `DumpUnifiedHmiScreenBindings` when you need to audit an **existing** Unified HMI screen before editing it. It is read-only and returns each item's text/scalar properties, behavior, tag dynamizations, event-handler scripts, property event handlers and pressed-state tags. Unlike `GetHmiScreenItemDetails` / `GetObjectProperty`, it enumerates nested dynamic and event objects in one structured response.
+
+- `hmiSoftwarePath`: for example `HMI_RT_1`; requires `Connect` or `AttachToOpenProject` first.
+- `screenName`: exact screen name from `GetHmiScreens` (grouped screens included).
+- `itemTypes`: optional comma-separated type filter such as `HmiButton,HmiIOField`; omit for all items.
+- `offset` / `limit`: page large screens; `outputPath` writes the complete JSON to a file and returns a summary instead of flooding the context.
+- This tool never writes TIA tags, scripts, or project files. Use the dedicated setter tools for edits.
 
 ## 12. Unified HMI workflow (verified 2026-05-11 against `HMI_RT_1`, 20/20 PASS)
 
