@@ -1,5 +1,12 @@
 ﻿# Change Log
 
+## [Unreleased]
+
+### Added
+
+- `DumpUnifiedHmiScreenBindings`: read-only structured dump of existing Unified HMI screen items, including tag dynamizations, event-handler scripts, property event handlers and pressed-state tags. Text values are returned per language (e.g. `{"zh-CN":"...","en-US":"..."}`), read from `MultilingualTextItem.Language.Culture`. Supports type filtering and offset/limit paging; `limit` defaults to 50 and the result carries `hasMore`/`nextOffset` (`limit=0` returns all remaining). `outputPath` writes the complete filtered JSON to a file. Read failures and truncations (collections over 200 items, objects below depth 4) are listed in `failed`/`truncated` with path and reason. Available in the full roster (find it with `FindTools`), not in the default lite roster. Prepared with AI assistance; originally verified against a real TIA Portal V20 project (TIA V20, WinCC Unified).
+
+
 ## [2.7.13] - 2026-12-19 - 工具搜索与 Unified HMI 修复
 
 - `FindTools` 支持中英文常用关键词。输入“监控表”优先列出查看工具，输入“导出监控表”优先列出导出工具。默认列出 65 个工具，完整清单共 239 个。

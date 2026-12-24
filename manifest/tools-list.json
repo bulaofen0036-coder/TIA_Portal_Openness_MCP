@@ -1,8 +1,8 @@
 {
   "package": "TIA_MCP_Delivery_v2.7.13",
-  "generatedAt": "2026-12-19T17:10:40.342234+08:00",
+  "generatedAt": "2026-12-24T11:24:07.071141+08:00",
   "source": "live MCP tools/list of TiaMcpServer.exe",
-  "toolCount": 239,
+  "toolCount": 240,
   "note": "Full roster (--profile full). The default lite profile lists only the core tools; the rest stay reachable via FindTools + CallTool. Runtime tools/list remains authoritative.",
   "tools": [
     {
@@ -957,6 +957,22 @@
         "nameFilter"
       ],
       "description": "[L2][Category:Hardware][PreCondition:Connect+OpenProject] Read-only inventory of EVERY Openness attribute exposed on a device's items (CPU, modules, interfaces, ports): name, access mode (read-only vs read/write), current value, value type. Run this ONCE per CPU/firmware to learn what is actually exposed, then drive hardware reads/writes from that ground truth instead of guessing attribute names. Optional nameFilter narrows to attributes whose name contains a substring (e.g. 'protection', 'putget', 'ip'). NOTE: GetAttributeInfos() does not enumerate every gettable attribute on all CPUs, so absence here means 'not enumerated', not a guaranteed 'no interface'."
+    },
+    {
+      "name": "DumpUnifiedHmiScreenBindings",
+      "layer": "L2",
+      "domain": "HMI-Unified",
+      "method": "DumpUnifiedHmiScreenBindings",
+      "returnType": "",
+      "parameters": [
+        "hmiSoftwarePath",
+        "screenName",
+        "itemTypes",
+        "offset",
+        "limit",
+        "outputPath"
+      ],
+      "description": "[L2][HMI-Unified][READ-ONLY] Dump Unified HMI screen items with text, scalar properties, InputBehavior, Dynamizations (including TagDynamization tag names), EventHandlers (including ScriptCode), PropertyEventHandlers and PressedStateTags. Text values are returned per language, e.g. Text: {\"zh-CN\":\"...\",\"en-US\":\"...\"} (read from MultilingualTextItem.Language.Culture). Solves the gap where GetHmiScreenItemDetails only returns simple attributes and GetObjectProperty cannot enumerate nested dynamization/event objects. Paged by default: limit defaults to 50 and the result carries hasMore/nextOffset. Items are filtered with itemTypes (e.g. 'HmiButton,HmiIOField'). Anything that could not be read, or was cut short (collections over 200 items, objects deeper than 4 levels), is listed in failed/truncated with path and reason; complete is false then. outputPath writes the complete filtered JSON (all items, paging ignored) to a local file and returns a summary. Requires Connect/AttachToOpenProject."
     },
     {
       "name": "EnsureOpennessUserGroup",
