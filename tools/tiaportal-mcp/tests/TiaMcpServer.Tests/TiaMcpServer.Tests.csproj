@@ -46,6 +46,9 @@
     <!-- HMI 属性读取（GetHmiTagDetails / GetHmiScreenItemDetails）：读错了不崩、不报错，
          只会让评审拿到一份缺列或缺项的清单 —— 只有会失败的用例盯得住。 -->
     <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\HmiDetailRead.cs" Link="HmiDetailRead.cs" />
+    <!-- PR #80：DumpUnifiedHmiScreenBindings 的反射读取/多语言映射/分页/失败诊断都在这个零依赖类里，
+         离线套件喂合成对象，专门盯「读错了不报错、截断了看不见、默认一次返回 263 项」这几类沉默故障。 -->
+    <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\HmiBindingsDump.cs" Link="HmiBindingsDump.cs" />
     <!-- 反射桥的只读闸门与参数整形（GetAttributes 批量读）：闸门放错了是安全问题，
          参数整形错了是「方法签名不匹配」，两者都不会崩。 -->
     <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\ReflectionInvokeSafety.cs" Link="ReflectionInvokeSafety.cs" />

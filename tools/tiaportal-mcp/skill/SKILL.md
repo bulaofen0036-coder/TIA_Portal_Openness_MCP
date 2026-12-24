@@ -7,7 +7,7 @@ description: Drive Siemens TIA Portal (博途) end-to-end through the TiaMcpServ
 
 This is the operating skill for TIA Portal MCP automation. The
 companion plugin lives at `tools/tiaportal-mcp/`. It exposes on the order of
-**240** MCP tools (default lite profile lists 66; exact runtime set: call `tools/list` on the running server) covering
+**240** MCP tools (default lite profile lists 65; exact runtime set: call `tools/list` on the running server) covering
 project, hardware, PLC, HMI, and online operations.
 
 ## 0. Always start here
@@ -821,8 +821,10 @@ Use `DumpUnifiedHmiScreenBindings` when you need to audit an **existing** Unifie
 - `hmiSoftwarePath`: for example `HMI_RT_1`; requires `Connect` or `AttachToOpenProject` first.
 - `screenName`: exact screen name from `GetHmiScreens` (grouped screens included).
 - `itemTypes`: optional comma-separated type filter such as `HmiButton,HmiIOField`; omit for all items.
-- `offset` / `limit`: page large screens; `outputPath` writes the complete JSON to a file and returns a summary instead of flooding the context.
-- This tool never writes TIA tags, scripts, or project files. Use the dedicated setter tools for edits.
+- `offset` / `limit`: page large screens. `limit` defaults to **50** (a real screen was 263 items / ~210 KB); the result carries `hasMore` / `nextOffset` — pass `nextOffset` as the next `offset`. `limit=0` returns all remaining items. `outputPath` ignores `offset`/`limit` and writes the complete filtered JSON to a file, returning only a summary.
+- Text values (`Text`, `AlternateText`, `ToolTipText`) come back as an object keyed by language, e.g. `{"zh-CN":"启动","en-US":"Start"}`. The culture is read from `MultilingualTextItem.Language.Culture` (V20 rows have no direct `Culture`).
+- Reading is honest about gaps: `failed` lists properties whose getter threw (`path`, `property`, `reason`); `truncated` lists collections capped at 200 items and objects cut at depth 4 (`path`, `reason`, plus `total`/`returned` for collections). `complete` is `false` and `success` is `false` when either list is non-empty; an empty `items` array then means "nothing could be read", not "nothing exists".
+- This tool is in the **full** roster only (not in the default lite roster); discover it with `FindTools`. It never writes TIA tags, scripts, or project files. Use the dedicated setter tools for edits.
 
 ## 12. Unified HMI workflow (verified 2026-05-11 against `HMI_RT_1`, 20/20 PASS)
 
