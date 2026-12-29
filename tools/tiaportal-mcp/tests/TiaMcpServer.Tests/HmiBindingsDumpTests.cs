@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 using TiaMcpServer.ModelContextProtocol;
@@ -19,6 +20,14 @@ namespace TiaMcpServer.Tests
     ///     in failed/truncated with their JSON path and reason instead of vanishing;
     ///  3. the default page is 50 items with hasMore/nextOffset, limit=0 still means all, and the
     ///     outputPath mode (outputAll) emits the complete filtered list.
+    ///  4. (2026-12-29 review) Openness's ScriptDynamization throws "not supported for event
+    ///     script action" for DynamizationType/PropertyName: those two fields are listed in
+    ///     notApplicable and do not make the dump incomplete, while a real getter exception on the
+    ///     same fields or the same message on another type stays in failed; depth truncation still
+    ///     marks the result incomplete.
+    ///  5. (2026-12-29 review) an output-file write failure (outputPath points at an existing
+    ///     directory) must leave meta.success=false with meta.error, while a normal export sets
+    ///     success=true only after the file was written completely.
     /// </summary>
     internal static class HmiBindingsDumpTests
     {
@@ -56,6 +65,7 @@ namespace TiaMcpServer.Tests
             public object? Text { get; set; }
             public virtual bool Visible { get; set; } = true;
             public object? InputBehavior { get; set; }
+            public List<FakeEventHandler>? EventHandlers { get; set; }
         }
 
         private sealed class FakeBrokenVisibleButton : FakeButton
@@ -83,6 +93,34 @@ namespace TiaMcpServer.Tests
         {
             public string Name { get; set; } = "Nested";
             public string Value => throw new InvalidOperationException("nested getter failed");
+        }
+
+        // Mirrors the V20/V21 ScriptDynamization shape: the script body is readable, but
+        // DynamizationType/PropertyName throw Openness's "not supported for event script action".
+        private sealed class ScriptDynamization
+        {
+            private readonly bool _realFailure;
+            public ScriptDynamization(bool realFailure = false) { _realFailure = realFailure; }
+            public bool Async { get; set; } = true;
+            public string ScriptCode { get; set; } = "\r\nHMIRuntime.Tags.SysFct.SetTagValue(\"工艺数据_INT{3}\", 5);\r\n";
+            public string? DynamizationType => throw new InvalidOperationException(_realFailure
+                ? "getter failed: device not ready"
+                : "Error when calling method 'get_DynamizationType' of type 'Siemens.Engineering.HmiUnified.UI.Dynamization.Script.ScriptDynamization'.\r\n\r\nDynamicType field is not supported for event script action");
+            public string? PropertyName => throw new InvalidOperationException(_realFailure
+                ? "getter failed: device not ready"
+                : "Error when calling method 'get_PropertyName' of type 'Siemens.Engineering.HmiUnified.UI.Dynamization.Script.ScriptDynamization'.\r\n\r\nProperty Name field is not supported for event script action");
+        }
+
+        private sealed class FakeEventHandler
+        {
+            public string EventType { get; set; } = "Down";
+            public ScriptDynamization? Script { get; set; }
+        }
+
+        private sealed class FakeDynamizationLike
+        {
+            public string? DynamizationType => throw new InvalidOperationException("DynamicType field is not supported for event script action");
+            public string? PropertyName => throw new InvalidOperationException("Property Name field is not supported for event script action");
         }
 
         private sealed class FakeBag
@@ -127,6 +165,8 @@ namespace TiaMcpServer.Tests
             RunMultilingualTextCases(check);
             RunDiagnosticsCases(check);
             RunPagingCases(check);
+            RunEventScriptFieldCases(check);
+            RunExportCases(check);
         }
 
         // ---- 1. language map -------------------------------------------------------------
@@ -254,7 +294,7 @@ namespace TiaMcpServer.Tests
             deepScreen.ScreenItems.Add(new FakeButton { Name = "深层对象", InputBehavior = node0 });
             var deep = HmiBindingsDump.Build(deepScreen, "HMI_RT_2", "工艺流程", "", 0, HmiBindingsDump.DefaultLimit, false);
             const string deepPath = "items[0].InputBehavior.Child.Child.Child.Child";
-            check(deep.Truncated.Any(t => t.Path == deepPath && t.Property == "Child" && t.Reason.Contains("depth limit 4")),
+            check(deep.Truncated.Any(t => t.Path == deepPath && t.Property == "Child" && t.Reason.Contains("depth limit 4")) && deep.Failed.Count == 0 && !deep.Complete,
                 "an object below depth 4 is listed in truncated with its path and the depth reason");
             var deepValue = deep.Document["items"]![0]!["InputBehavior"]!["Child"]!["Child"]!["Child"]!["Child"];
             check(deepValue is JsonValue && deepValue.GetValue<string>().Contains("FakeNode"),
@@ -269,6 +309,134 @@ namespace TiaMcpServer.Tests
                 "an enumeration that throws midway is listed in failed with how many items were read");
             check(brokenEnum.Document["items"]![0]!["InputBehavior"]!["Items"]!.AsArray().Count == 2,
                 "items read before the enumeration broke are kept");
+        }
+
+        // ---- 4. event-script inapplicable fields vs real failures -------------------------
+
+        private static void RunEventScriptFieldCases(Action<bool, string> check)
+        {
+            var screen = new FakeScreen();
+            screen.ScreenItems.Add(new FakeButton
+            {
+                Name = "启动按钮",
+                EventHandlers = new List<FakeEventHandler>
+                {
+                    new FakeEventHandler { EventType = "Down", Script = new ScriptDynamization() }
+                }
+            });
+            var result = HmiBindingsDump.Build(screen, "HMI_RT_2", "最小画面", "", 0, HmiBindingsDump.DefaultLimit, false);
+            var script = result.Document["items"]![0]!["EventHandlers"]![0]!["Script"] as JsonObject;
+
+            check(result.Complete && result.Failed.Count == 0 && result.Truncated.Count == 0,
+                "[sentinel] a screen whose only issue is the two inapplicable event-script fields is still complete");
+            check(result.NotApplicable.Count == 2
+                && result.NotApplicable.All(n => (n.Property == "DynamizationType" || n.Property == "PropertyName")
+                    && n.Path.StartsWith("items[0].EventHandlers[0].Script.", StringComparison.Ordinal))
+                && result.NotApplicable.Any(n => n.Path.EndsWith(".DynamizationType", StringComparison.Ordinal))
+                && result.NotApplicable.Any(n => n.Path.EndsWith(".PropertyName", StringComparison.Ordinal)),
+                "the two inapplicable ScriptDynamization fields are listed separately with their paths (actual: "
+                + string.Join(", ", result.NotApplicable.Select(n => n.Property)) + ")");
+            check(result.Document["notApplicable"]!.AsArray().Count == 2 && result.Document["notApplicableCount"]!.GetValue<int>() == 2
+                && result.Document["failed"]!.AsArray().Count == 0 && result.Document["failedCount"]!.GetValue<int>() == 0
+                && result.Document["truncated"]!.AsArray().Count == 0,
+                "notApplicable/notApplicableCount are serialized while failed and truncated stay empty");
+            check(script != null && script["ScriptCode"]?.GetValue<string>().Contains("SetTagValue") == true
+                && script["Async"]?.GetValue<bool>() == true
+                && !script.ContainsKey("DynamizationType") && !script.ContainsKey("PropertyName"),
+                "the event script body is still returned; only the two inapplicable fields are left out");
+            check(result.NotApplicable.All(n => n.Reason.Contains("not applicable") && n.Reason.Contains("event script action")),
+                "notApplicable entries explain themselves instead of disappearing silently");
+
+            // Genuine failure #1: same type and fields, but a real read exception (different message).
+            var realScreen = new FakeScreen();
+            realScreen.ScreenItems.Add(new FakeButton
+            {
+                Name = "真实失败按钮",
+                EventHandlers = new List<FakeEventHandler>
+                {
+                    new FakeEventHandler { EventType = "Down", Script = new ScriptDynamization(realFailure: true) }
+                }
+            });
+            var real = HmiBindingsDump.Build(realScreen, "HMI_RT_2", "最小画面", "", 0, HmiBindingsDump.DefaultLimit, false);
+            check(!real.Complete && real.Failed.Count == 2 && real.NotApplicable.Count == 0
+                && real.Failed.All(f => f.Reason.Contains("getter failed: device not ready"))
+                && real.Document["failedCount"]!.GetValue<int>() == 2 && real.Document["notApplicableCount"]!.GetValue<int>() == 0,
+                "a real getter exception on the same fields stays in failed (not notApplicable) and keeps complete=false");
+            check(real.Document["items"]![0]!["EventHandlers"]![0]!["Script"]!["ScriptCode"]?.GetValue<string>().Contains("SetTagValue") == true,
+                "the readable script body is still returned next to a real read failure");
+
+            // Genuine failure #2: same message, but the object is not a ScriptDynamization -> not confirmed.
+            var otherScreen = new FakeScreen();
+            otherScreen.ScreenItems.Add(new FakeButton { Name = "别的对象", InputBehavior = new FakeDynamizationLike() });
+            var other = HmiBindingsDump.Build(otherScreen, "HMI_RT_2", "最小画面", "", 0, HmiBindingsDump.DefaultLimit, false);
+            check(!other.Complete && other.Failed.Count == 2 && other.NotApplicable.Count == 0
+                && other.Failed.All(f => f.Property == "DynamizationType" || f.Property == "PropertyName"),
+                "the exemption needs runtime type ScriptDynamization; another type with the same message is still a failure");
+
+            // Genuine gap: depth truncation is untouched by the exemption and still makes it incomplete.
+            var deepScreen = new FakeScreen();
+            var deepNode = new FakeNode { Child = new FakeNode { Child = new FakeNode { Child = new FakeNode { Child = new FakeNode() } } } };
+            deepScreen.ScreenItems.Add(new FakeButton { Name = "深层对象仍在", InputBehavior = deepNode });
+            var deep = HmiBindingsDump.Build(deepScreen, "HMI_RT_2", "最小画面", "", 0, HmiBindingsDump.DefaultLimit, false);
+            check(deep.Truncated.Count == 1 && deep.Failed.Count == 0 && deep.NotApplicable.Count == 0 && !deep.Complete
+                && deep.Document["truncatedCount"]!.GetValue<int>() == 1,
+                "depth truncation is still listed in truncated and still marks the result incomplete");
+        }
+
+        // ---- 5. output file: final success flag and failure path -------------------------
+
+        private static void RunExportCases(Action<bool, string> check)
+        {
+            var screen = new FakeScreen { Name = "最小画面" };
+            screen.ScreenItems.Add(new FakeButton
+            {
+                Name = "按钮",
+                Text = new FakeMultilingualText(new FakeTextItem("zh-CN", "启动"))
+            });
+            var result = HmiBindingsDump.Build(screen, "HMI_RT_2", "最小画面", "", 0, HmiBindingsDump.DefaultLimit, true);
+            check(result.Complete, "[sentinel] the export fixture itself is a complete dump");
+
+            var tmp = Path.Combine(Path.GetTempPath(), "hmi-bindings-dump-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tmp);
+            try
+            {
+                // Normal export: success is set only after File.WriteAllText returned normally.
+                var okPath = Path.Combine(tmp, "bindings.json");
+                var okMeta = new JsonObject { ["success"] = false };
+                var ok = HmiBindingsDump.WriteOutputFile(result.Document, okPath, okMeta, result.Complete);
+                check(ok.Ok && ok.FullPath == Path.GetFullPath(okPath) && ok.Bytes > 0 && File.Exists(okPath),
+                    "normal export writes the JSON file and reports its full path and byte count");
+                check(okMeta["success"]!.GetValue<bool>() == true
+                    && okMeta["outputPath"]!.GetValue<string>() == Path.GetFullPath(okPath)
+                    && okMeta["bytes"]!.GetValue<int>() == ok.Bytes,
+                    "meta.success becomes true only after the export completed, together with outputPath/bytes");
+                var written = JsonNode.Parse(File.ReadAllText(okPath)) as JsonObject;
+                check(written != null && written["returnedItems"]!.GetValue<int>() == 1
+                    && written["items"]![0]!["name"]!.GetValue<string>() == "按钮"
+                    && written["hasMore"]!.GetValue<bool>() == false,
+                    "the exported file carries the complete bindings document");
+
+                // The reported bug: outputPath points at an existing directory (write throws).
+                var dirMeta = new JsonObject { ["success"] = false };
+                var failed = HmiBindingsDump.WriteOutputFile(result.Document, tmp, dirMeta, result.Complete);
+                check(!failed.Ok && failed.Error != null && failed.Error.Contains("Exception"),
+                    "exporting to an existing directory reports failure with the exception text");
+                check(dirMeta["success"]!.GetValue<bool>() == false,
+                    "a failed export leaves meta.success=false even though the dump itself is complete (was true before the fix)");
+                check(dirMeta["error"] != null && dirMeta["error"]!.GetValue<string>().Contains("Exception")
+                    && !dirMeta.ContainsKey("outputPath") && !dirMeta.ContainsKey("bytes"),
+                    "a failed export records meta.error and does not claim outputPath/bytes");
+
+                // Incomplete data written successfully must still not report success.
+                var incMeta = new JsonObject();
+                var inc = HmiBindingsDump.WriteOutputFile(result.Document, Path.Combine(tmp, "incomplete.json"), incMeta, false);
+                check(inc.Ok && incMeta["success"]!.GetValue<bool>() == false,
+                    "a successful write of an incomplete dump still reports success=false");
+            }
+            finally
+            {
+                try { Directory.Delete(tmp, true); } catch { }
+            }
         }
 
         // ---- 3. paging -------------------------------------------------------------------

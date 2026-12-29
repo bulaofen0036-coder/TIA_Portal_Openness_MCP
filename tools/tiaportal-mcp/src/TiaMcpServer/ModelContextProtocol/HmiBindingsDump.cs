@@ -1,9 +1,12 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Reflection;
+using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
@@ -36,8 +39,20 @@ namespace TiaMcpServer.ModelContextProtocol
         public int? NextOffset { get; set; }
         public List<HmiBindingIssue> Failed { get; } = new List<HmiBindingIssue>();
         public List<HmiBindingIssue> Truncated { get; } = new List<HmiBindingIssue>();
+        /// <summary>Fields Openness itself reports as not applicable (event script ScriptDynamization
+        /// DynamizationType/PropertyName). Listed for transparency; they do not affect Complete.</summary>
+        public List<HmiBindingIssue> NotApplicable { get; } = new List<HmiBindingIssue>();
         /// <summary>True only when nothing failed and nothing was truncated.</summary>
         public bool Complete => Failed.Count == 0 && Truncated.Count == 0;
+    }
+
+    /// <summary>Outcome of writing the complete JSON document to outputPath.</summary>
+    public sealed class HmiBindingsExportResult
+    {
+        public bool Ok { get; set; }
+        public string? FullPath { get; set; }
+        public int Bytes { get; set; }
+        public string? Error { get; set; }
     }
 
     /// <summary>
@@ -175,6 +190,8 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["failedCount"] = result.Failed.Count,
                 ["truncated"] = IssuesJson(result.Truncated),
                 ["truncatedCount"] = result.Truncated.Count,
+                ["notApplicable"] = IssuesJson(result.NotApplicable),
+                ["notApplicableCount"] = result.NotApplicable.Count,
                 ["items"] = itemsArr
             };
 
@@ -186,6 +203,42 @@ namespace TiaMcpServer.ModelContextProtocol
             result.HasMore = hasMore;
             result.NextOffset = next;
             return result;
+        }
+
+        /// <summary>
+        /// Writes the complete JSON document to outputPath. meta.success is set ONLY here, after the
+        /// whole write has finished: a failed write (for example outputPath points at an existing
+        /// directory) leaves meta.success=false and puts the exception in meta.error. A successful
+        /// write records meta.success=dataComplete, because an incomplete dump must still not look
+        /// successful. Nothing is recorded as written unless File.WriteAllText returned normally.
+        /// </summary>
+        public static HmiBindingsExportResult WriteOutputFile(JsonObject document, string outputPath, JsonObject meta, bool dataComplete)
+        {
+            var output = new HmiBindingsExportResult();
+            try
+            {
+                var fullPath = Path.GetFullPath(outputPath);
+                var dir = Path.GetDirectoryName(fullPath);
+                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                var json = document.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+                File.WriteAllText(fullPath, json, new UTF8Encoding(false));
+                output.Ok = true;
+                output.FullPath = fullPath;
+                output.Bytes = Encoding.UTF8.GetByteCount(json);
+                meta["outputPath"] = fullPath;
+                meta["bytes"] = output.Bytes;
+                meta["success"] = dataComplete;
+            }
+            catch (Exception ex)
+            {
+                output.Ok = false;
+                output.Error = ex.ToString();
+                meta.Remove("outputPath");
+                meta.Remove("bytes");
+                meta["error"] = output.Error;
+                meta["success"] = false;
+            }
+            return output;
         }
 
         private static JsonObject BuildItem(object item, string itemPath, HmiBindingsDumpResult diag)
@@ -414,7 +467,21 @@ namespace TiaMcpServer.ModelContextProtocol
                 }
                 catch (Exception ex)
                 {
-                    Fail(diag, path + "." + p.Name, p.Name, Describe(ex));
+                    var propPath = path + "." + p.Name;
+                    if (IsInapplicableEventScriptField(value.GetType(), p.Name, ex))
+                    {
+                        // V20/V21 ScriptDynamization: Openness itself says these two fields are not
+                        // supported for an event script action. The script body is still readable;
+                        // keep the fact visible in its own list without calling it a read failure.
+                        diag.NotApplicable.Add(new HmiBindingIssue
+                        {
+                            Path = propPath,
+                            Property = p.Name,
+                            Reason = "Openness reports this field as not supported for an event script action; not applicable, not a read failure."
+                        });
+                        continue;
+                    }
+                    Fail(diag, propPath, p.Name, Describe(ex));
                     continue;
                 }
                 if (v == null) continue;
@@ -484,6 +551,37 @@ namespace TiaMcpServer.ModelContextProtocol
         {
             var inner = Unwrap(ex);
             return inner.GetType().Name + ": " + inner.Message;
+        }
+
+        /// <summary>
+        /// True only for the one known non-error: Openness's ScriptDynamization for an event script
+        /// action throws on DynamizationType / PropertyName with a message saying the field is not
+        /// supported for an event script action (seen on V20 and V21). The script body itself is
+        /// readable. All three must hold: property name, runtime type ScriptDynamization, and that
+        /// exact explanation in the exception chain. A different exception message, another type,
+        /// or any other field is still a real read failure and still makes the dump incomplete.
+        /// </summary>
+        private static bool IsInapplicableEventScriptField(Type type, string property, Exception ex)
+        {
+            if (!string.Equals(property, "DynamizationType", StringComparison.Ordinal)
+                && !string.Equals(property, "PropertyName", StringComparison.Ordinal))
+                return false;
+
+            var name = type.Name ?? "";
+            var full = type.FullName ?? name;
+            var isScriptDynamization = string.Equals(name, "ScriptDynamization", StringComparison.Ordinal)
+                || full.EndsWith(".Script.ScriptDynamization", StringComparison.Ordinal);
+            if (!isScriptDynamization) return false;
+
+            return ExceptionMessages(ex).IndexOf("not supported for event script action", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static string ExceptionMessages(Exception ex)
+        {
+            var sb = new StringBuilder();
+            for (var e = ex; e != null; e = e.InnerException)
+                sb.Append(' ').Append(e.Message);
+            return sb.ToString();
         }
 
         private static void Fail(HmiBindingsDumpResult diag, string path, string property, string reason)
