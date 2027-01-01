@@ -1,6 +1,6 @@
 {
   "package": "TIA_MCP_Delivery_v2.7.13",
-  "generatedAt": "2026-12-29T18:05:10.283256+08:00",
+  "generatedAt": "2027-01-01T16:10:13.185645+08:00",
   "source": "live MCP tools/list of TiaMcpServer.exe",
   "toolCount": 240,
   "note": "Full roster (--profile full). The default lite profile lists only the core tools; the rest stay reachable via FindTools + CallTool. Runtime tools/list remains authoritative.",
@@ -860,7 +860,7 @@
         "softwarePath",
         "maxMembers"
       ],
-      "description": "[L2][Reflection]Describe an Openness object via reflection. Use this first when a natural-language TIA operation has no direct MCP tool. objectKind: Project|Portal|Device|DeviceItem|Software|Block|Type|HmiScreen|HmiTag|HmiScreenItem"
+      "description": "[L2][Reflection]Describe an Openness object via reflection. Use this first when a natural-language TIA operation has no direct MCP tool. objectKind: Project|Portal|Device|DeviceItem|Software|PlcSoftware|HmiSoftware|Block|Type|HmiScreen|HmiTagTable|HmiTag|HmiConnection|HmiScreenItem"
     },
     {
       "name": "DescribeObjectProperty",

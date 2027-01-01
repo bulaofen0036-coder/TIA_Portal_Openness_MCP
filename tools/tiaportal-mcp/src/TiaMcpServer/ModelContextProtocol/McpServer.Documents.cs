@@ -561,9 +561,9 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "DescribeObject"), Description("[L2][Reflection]Describe an Openness object via reflection. Use this first when a natural-language TIA operation has no direct MCP tool. objectKind: Project|Portal|Device|DeviceItem|Software|Block|Type|HmiScreen|HmiTag|HmiScreenItem")]
+        [McpServerTool(Name = "DescribeObject"), Description("[L2][Reflection]Describe an Openness object via reflection. Use this first when a natural-language TIA operation has no direct MCP tool. objectKind: " + Siemens.Portal.SupportedObjectKinds)]
         public static ResponseObjectDescribe DescribeObject(
-            [Description("Object kind: Project|Portal|Device|DeviceItem|Software|Block|Type|HmiScreen|HmiTag|HmiScreenItem")] string objectKind,
+            [Description("Object kind: " + Siemens.Portal.SupportedObjectKinds)] string objectKind,
             [Description("Object path. For Device/DeviceItem/Software: path in project tree. For Block/Type: blockPath/typePath.")] string objectPath,
             [Description("softwarePath required for Block/Type")] string softwarePath = "",
             [Description("Max member count to return")] int maxMembers = 200)
@@ -576,7 +576,8 @@ namespace TiaMcpServer.ModelContextProtocol
             {
                 // 路径解析不到是调用方的参数问题，不是服务器内部意外错误。
                 throw new McpException(pex.Message, pex,
-                    pex.Code == PortalErrorCode.NotFound ? McpErrorCode.InvalidParams : McpErrorCode.InternalError);
+                    pex.Code == PortalErrorCode.NotFound || pex.Code == PortalErrorCode.InvalidParams
+                        ? McpErrorCode.InvalidParams : McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
@@ -586,7 +587,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
         [McpServerTool(Name = "GetObjectProperty"), Description("[L2][Reflection]Get an Openness object property by dotted path. Use after DescribeObject/DescribeObjectProperty to safely inspect current state before writing.")]
         public static ResponseObjectValue GetObjectProperty(
-            [Description("Object kind: Project|Portal|Device|DeviceItem|Software|Block|Type|HmiScreen|HmiTag|HmiScreenItem")] string objectKind,
+            [Description("Object kind: " + Siemens.Portal.SupportedObjectKinds)] string objectKind,
             [Description("Object path. For Device/DeviceItem/Software: path in project tree. For Block/Type: blockPath/typePath.")] string objectPath,
             [Description("Property path, e.g. Name or BlockGroup.Groups")] string propertyPath,
             [Description("softwarePath required for Block/Type")] string softwarePath = "")
@@ -599,7 +600,8 @@ namespace TiaMcpServer.ModelContextProtocol
             {
                 // 路径解析不到是调用方的参数问题，不是服务器内部意外错误。
                 throw new McpException(pex.Message, pex,
-                    pex.Code == PortalErrorCode.NotFound ? McpErrorCode.InvalidParams : McpErrorCode.InternalError);
+                    pex.Code == PortalErrorCode.NotFound || pex.Code == PortalErrorCode.InvalidParams
+                        ? McpErrorCode.InvalidParams : McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
@@ -609,7 +611,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
         [McpServerTool(Name = "ListObjectChildren"), Description("[L2][Reflection]List child items from an enumerable Openness property, e.g. Devices, DeviceItems, Connections, Screens, Blocks. Use to discover paths instead of guessing.")]
         public static ResponseObjectChildren ListObjectChildren(
-            [Description("Object kind: Project|Portal|Device|DeviceItem|Software|Block|Type|HmiScreen|HmiTag|HmiScreenItem")] string objectKind,
+            [Description("Object kind: " + Siemens.Portal.SupportedObjectKinds)] string objectKind,
             [Description("Object path. For Device/DeviceItem/Software: path in project tree. For Block/Type: blockPath/typePath.")] string objectPath,
             [Description("Enumerable property name/path, e.g. Devices, DeviceItems, BlockGroup.Blocks")] string collectionProperty,
             [Description("softwarePath required for Block/Type")] string softwarePath = "",
@@ -623,7 +625,8 @@ namespace TiaMcpServer.ModelContextProtocol
             {
                 // 路径解析不到是调用方的参数问题，不是服务器内部意外错误。
                 throw new McpException(pex.Message, pex,
-                    pex.Code == PortalErrorCode.NotFound ? McpErrorCode.InvalidParams : McpErrorCode.InternalError);
+                    pex.Code == PortalErrorCode.NotFound || pex.Code == PortalErrorCode.InvalidParams
+                        ? McpErrorCode.InvalidParams : McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
@@ -633,7 +636,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
         [McpServerTool(Name = "InvokeObject"), Description("[L2][Reflection]Invoke an Openness method via reflection. Default is read-oriented; set allowWrite=true only after DescribeObject confirms the target method/signature. This is the generic bridge for public API operations not yet wrapped by MCP.")]
         public static ResponseObjectValue InvokeObject(
-            [Description("Object kind: Project|Portal|Device|DeviceItem|Software|Block|Type|HmiScreen|HmiTag|HmiScreenItem")] string objectKind,
+            [Description("Object kind: " + Siemens.Portal.SupportedObjectKinds)] string objectKind,
             [Description("Object path. For Device/DeviceItem/Software: path in project tree. For Block/Type: blockPath/typePath.")] string objectPath,
             [Description("Method name (case-insensitive)")] string methodName,
             [Description("JSON array of args, e.g. [\"AttrName\"]. Empty for no args.")] System.Text.Json.JsonElement[]? args = null,
@@ -652,7 +655,8 @@ namespace TiaMcpServer.ModelContextProtocol
             {
                 // 路径解析不到是调用方的参数问题，不是服务器内部意外错误。
                 throw new McpException(pex.Message, pex,
-                    pex.Code == PortalErrorCode.NotFound ? McpErrorCode.InvalidParams : McpErrorCode.InternalError);
+                    pex.Code == PortalErrorCode.NotFound || pex.Code == PortalErrorCode.InvalidParams
+                        ? McpErrorCode.InvalidParams : McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
@@ -662,7 +666,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
         [McpServerTool(Name = "DescribeService"), Description("[L2][Reflection]GetService bridge: describe a service object (by type name suffix) from a target object.")]
         public static ResponseObjectDescribe DescribeService(
-            [Description("Target object kind: Project|Portal|Device|DeviceItem|Software|Block|Type")] string objectKind,
+            [Description("Target object kind: " + Siemens.Portal.SupportedObjectKinds)] string objectKind,
             [Description("Target object path. For Device/DeviceItem/Software: path in project tree. For Block/Type: blockPath/typePath.")] string objectPath,
             [Description("Service type suffix, e.g. CrossReferenceService or ICompilable")] string serviceTypeSuffix,
             [Description("softwarePath required for Block/Type")] string softwarePath = "",
@@ -676,7 +680,8 @@ namespace TiaMcpServer.ModelContextProtocol
             {
                 // 路径解析不到是调用方的参数问题，不是服务器内部意外错误。
                 throw new McpException(pex.Message, pex,
-                    pex.Code == PortalErrorCode.NotFound ? McpErrorCode.InvalidParams : McpErrorCode.InternalError);
+                    pex.Code == PortalErrorCode.NotFound || pex.Code == PortalErrorCode.InvalidParams
+                        ? McpErrorCode.InvalidParams : McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
@@ -686,7 +691,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
         [McpServerTool(Name = "InvokeService"), Description("[L2][Reflection]GetService bridge: invoke a method on a service object (by type name suffix) from a target object.")]
         public static ResponseObjectValue InvokeService(
-            [Description("Target object kind: Project|Portal|Device|DeviceItem|Software|Block|Type")] string objectKind,
+            [Description("Target object kind: " + Siemens.Portal.SupportedObjectKinds)] string objectKind,
             [Description("Target object path. For Device/DeviceItem/Software: path in project tree. For Block/Type: blockPath/typePath.")] string objectPath,
             [Description("Service type suffix, e.g. CrossReferenceService or ICompilable")] string serviceTypeSuffix,
             [Description("Method name (case-insensitive)")] string methodName,
@@ -702,7 +707,8 @@ namespace TiaMcpServer.ModelContextProtocol
             {
                 // 路径解析不到是调用方的参数问题，不是服务器内部意外错误。
                 throw new McpException(pex.Message, pex,
-                    pex.Code == PortalErrorCode.NotFound ? McpErrorCode.InvalidParams : McpErrorCode.InternalError);
+                    pex.Code == PortalErrorCode.NotFound || pex.Code == PortalErrorCode.InvalidParams
+                        ? McpErrorCode.InvalidParams : McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {

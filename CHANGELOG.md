@@ -6,6 +6,11 @@
 
 - `DumpUnifiedHmiScreenBindings`: read-only structured dump of existing Unified HMI screen items, including tag dynamizations, event-handler scripts, property event handlers and pressed-state tags. Text values are returned per language (e.g. `{"zh-CN":"...","en-US":"..."}`), read from `MultilingualTextItem.Language.Culture`. Supports type filtering and offset/limit paging; `limit` defaults to 50 and the result carries `hasMore`/`nextOffset` (`limit=0` returns all remaining). `outputPath` writes the complete filtered JSON to a file. Read failures and truncations (collections over 200 items, objects below depth 4) are listed in `failed`/`truncated` with path and reason. Fields Openness reports as not supported for an event script action (`ScriptDynamization` `DynamizationType`/`PropertyName`, while the script body is still read) are listed separately in `notApplicable` and do not affect completeness. A failed `outputPath` write reports `success=false` with the exception in `error`. Available in the full roster (find it with `FindTools`), not in the default lite roster. Prepared with AI assistance; originally verified against a real TIA Portal V20 project (TIA V20, WinCC Unified).
 
+### Fixed
+
+- `GetCrossReferences` 按 `Block` 或 `Type` 查询，其他 `objectKind` 返回参数错误并列出可选值。
+- 反射工具按错误类型分别提示可用的 `objectKind` 和对象路径。见 #73。
+- 交付清单按工具实际注册层级统计数量。
 
 ## [2.7.13] - 2026-12-19 - 工具搜索与 Unified HMI 修复
 

@@ -1648,6 +1648,9 @@ namespace TiaMcpServer.Siemens
 
         #region meta (reflection helpers)
 
+        internal const string SupportedObjectKinds =
+            "Project|Portal|Device|DeviceItem|Software|PlcSoftware|HmiSoftware|Block|Type|HmiScreen|HmiTagTable|HmiTag|HmiConnection|HmiScreenItem";
+
         private object? ResolveObject(string objectKind, string objectPath, string softwarePath)
         {
             if (IsProjectNull()) return null;
@@ -1829,7 +1832,8 @@ namespace TiaMcpServer.Siemens
                 }
 
                 default:
-                    return null;
+                    throw new PortalException(PortalErrorCode.InvalidParams,
+                        $"Unsupported objectKind '{objectKind}'. Supported kinds: {SupportedObjectKinds}.");
             }
         }
 

@@ -265,7 +265,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
         [McpServerTool(Name = "DescribeObjectProperty"), Description("[L2][Reflection]Describe an object's nested property via reflection (members list). propertyPath supports dotted path.")]
         public static ResponseObjectDescribe DescribeObjectProperty(
-            [Description("objectKind: Project|Portal|Device|DeviceItem|Software|Block|Type")] string objectKind,
+            [Description("objectKind: " + Siemens.Portal.SupportedObjectKinds)] string objectKind,
             [Description("objectPath: object path")] string objectPath,
             [Description("propertyPath: dotted property path, e.g. 'Connections' or 'PressedStateTags'")] string propertyPath,
             [Description("softwarePath: required for Block/Type")] string softwarePath = "",
@@ -290,7 +290,8 @@ namespace TiaMcpServer.ModelContextProtocol
             {
                 // 路径解析不到是调用方的参数问题，不是服务器内部意外错误。
                 throw new McpException(pex.Message, pex,
-                    pex.Code == PortalErrorCode.NotFound ? McpErrorCode.InvalidParams : McpErrorCode.InternalError);
+                    pex.Code == PortalErrorCode.NotFound || pex.Code == PortalErrorCode.InvalidParams
+                        ? McpErrorCode.InvalidParams : McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
@@ -2373,6 +2374,10 @@ namespace TiaMcpServer.ModelContextProtocol
                 }
 
                 throw new McpException($"Cross reference service not available for {objectKind} '{objectPath}'", McpErrorCode.InternalError);
+            }
+            catch (PortalException pex) when (pex.Code == PortalErrorCode.InvalidParams)
+            {
+                throw new McpException(pex.Message, pex, McpErrorCode.InvalidParams);
             }
             catch (Exception ex) when (ex is not McpException)
             {

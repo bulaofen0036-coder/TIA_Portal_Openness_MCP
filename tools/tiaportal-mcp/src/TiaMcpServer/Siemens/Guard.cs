@@ -28,6 +28,15 @@ namespace TiaMcpServer.Siemens
             return value!;
         }
 
+        public static string RequireCrossReferenceKind(string? objectKind)
+        {
+            var kind = objectKind?.Trim();
+            if (string.Equals(kind, "Block", StringComparison.OrdinalIgnoreCase)) return "Block";
+            if (string.Equals(kind, "Type", StringComparison.OrdinalIgnoreCase)) return "Type";
+            throw new PortalException(PortalErrorCode.InvalidParams,
+                $"Unsupported objectKind '{objectKind}' for GetCrossReferences. Supported kinds: Block|Type.");
+        }
+
         /// <summary>Throws <see cref="PortalException"/> (InvalidState) if <paramref name="condition"/> is false.</summary>
         public static void Require(bool condition, string message)
         {

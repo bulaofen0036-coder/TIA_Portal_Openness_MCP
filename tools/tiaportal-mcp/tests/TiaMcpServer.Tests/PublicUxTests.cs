@@ -5,6 +5,7 @@ using System.IO;
 using System.Text.Json;
 using System.Reflection;
 using TiaMcpServer.ModelContextProtocol;
+using TiaMcpServer.Siemens;
 
 namespace TiaMcpServer.Tests
 {
@@ -79,6 +80,11 @@ namespace TiaMcpServer.Tests
             check(Best("createplcwatchtable") == "CreatePlcWatchTable", "case-insensitive exact name");
             check(names.All(n => new ToolSearch("xyzzy").Score(n, "") == 0), "no false match");
             check(names.All(n => new ToolSearch("").Score(n, "") == 1), "empty query keeps roster");
+            check(Guard.RequireCrossReferenceKind("bLoCk") == "Block", "cross references: block");
+            check(Guard.RequireCrossReferenceKind(" Type ") == "Type", "cross references: type");
+            foreach (var kind in new string?[] { "Member", "Instance", "Blok", "", "  ", null })
+                check(Rejects<PortalException>(() => Guard.RequireCrossReferenceKind(kind), "Block|Type"),
+                    $"cross references reject '{kind}' instead of selecting an entire block");
             CheckRoster(check);
         }
 
@@ -92,6 +98,18 @@ namespace TiaMcpServer.Tests
                 .Select(t => (Name: t.GetProperty("name").GetString()!, Description: t.GetProperty("description").GetString()!))
                 .ToArray();
             check(tools.Length == doc.RootElement.GetProperty("toolCount").GetInt32(), "manifest count");
+            using var package = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(path)!, "package-manifest.json")));
+            var capabilities = package.RootElement.GetProperty("capabilities");
+            var layers = capabilities.GetProperty("mcpToolLayers");
+            var actual = doc.RootElement.GetProperty("tools").EnumerateArray().GroupBy(t => t.GetProperty("layer").GetString()!).ToArray();
+            check(capabilities.GetProperty("mcpToolCount").GetInt32() == tools.Length && layers.EnumerateObject().Count() == actual.Length,
+                "package tool count and layer set match the full roster");
+            foreach (var layer in actual)
+                check(layers.TryGetProperty(layer.Key, out var count) && count.GetInt32() == layer.Count(),
+                    $"package {layer.Key} count must match {layer.Count()} registered tools");
+            var kinds = tools.Single(t => t.Name == "DescribeObject").Description;
+            check(new[] { "PlcSoftware", "HmiSoftware", "HmiTagTable", "HmiConnection", "HmiScreenItem" }.All(kinds.Contains),
+                "#73: DescribeObject advertises the supported PLC and HMI kinds");
             foreach (var file in new[] { "README.md", "README.zh-CN.md", "tools/tiaportal-mcp/skill/SKILL.md" })
             {
                 var page = ToolSafetyTests.FindRepoFile(file);

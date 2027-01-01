@@ -6526,17 +6526,10 @@ namespace TiaMcpServer.Siemens
         {
             LastCrossReferenceTruncation = null;
             LastCrossReferenceUnreadBranches = Array.Empty<string>();
+            var kind = Guard.RequireCrossReferenceKind(objectKind);
             if (IsProjectNull()) return null;
 
-            object? target = null;
-            if (string.Equals(objectKind, "Type", StringComparison.OrdinalIgnoreCase))
-            {
-                target = GetType(softwarePath, objectPath);
-            }
-            else
-            {
-                target = GetBlock(softwarePath, objectPath);
-            }
+            object? target = kind == "Type" ? GetType(softwarePath, objectPath) : GetBlock(softwarePath, objectPath);
 
             if (target == null) return null;
 
