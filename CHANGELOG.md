@@ -1,16 +1,20 @@
 ﻿# Change Log
 
-## [Unreleased]
+## [2.7.14] - 2027-01-01 - Unified HMI 画面绑定与事件脚本读取
 
-### Added
+适用于 TIA Portal V20 和 V21。下载 Release 附件中的双版本 ZIP，解压后按博途版本运行对应的配置脚本。
 
-- `DumpUnifiedHmiScreenBindings`: read-only structured dump of existing Unified HMI screen items, including tag dynamizations, event-handler scripts, property event handlers and pressed-state tags. Text values are returned per language (e.g. `{"zh-CN":"...","en-US":"..."}`), read from `MultilingualTextItem.Language.Culture`. Supports type filtering and offset/limit paging; `limit` defaults to 50 and the result carries `hasMore`/`nextOffset` (`limit=0` returns all remaining). `outputPath` writes the complete filtered JSON to a file. Read failures and truncations (collections over 200 items, objects below depth 4) are listed in `failed`/`truncated` with path and reason. Fields Openness reports as not supported for an event script action (`ScriptDynamization` `DynamizationType`/`PropertyName`, while the script body is still read) are listed separately in `notApplicable` and do not affect completeness. A failed `outputPath` write reports `success=false` with the exception in `error`. Available in the full roster (find it with `FindTools`), not in the default lite roster. Prepared with AI assistance; originally verified against a real TIA Portal V20 project (TIA V20, WinCC Unified).
+### 新增
 
-### Fixed
+- `DumpUnifiedHmiScreenBindings` 一次读取已有画面的控件文本、变量绑定、动态属性、按压状态和事件脚本正文 `ScriptCode`。多语言文本按语言分别返回。感谢 nano096 贡献 #80。
+- 默认每页 50 个控件，按 `nextOffset` 继续读取。`itemTypes` 可按控件类型筛选，`outputPath` 将筛选后的全部控件导出到 JSON 文件。
+- 默认列出 65 个工具，完整清单共 240 个。精简档可用 `FindTools` 查找新工具，再用 `CallTool` 调用。
 
-- `GetCrossReferences` 按 `Block` 或 `Type` 查询，其他 `objectKind` 返回参数错误并列出可选值。
-- 反射工具按错误类型分别提示可用的 `objectKind` 和对象路径。见 #73。
-- 交付清单按工具实际注册层级统计数量。
+### 改进
+
+- 画面读取结果分别列出读取失败、截断和事件脚本中不适用的字段。`complete` 表示读取完整性，`success` 同时反映文件导出结果。
+- 反射工具遇到未知的 `objectKind` 会列出支持的对象类型，方便区分类型和路径问题。见 #73。
+- `GetCrossReferences` 支持按 `Block` 或 `Type` 查询，其他类型会提示可选值。工具能力矩阵与分层统计同步更新。
 
 ## [2.7.13] - 2026-12-19 - 工具搜索与 Unified HMI 修复
 

@@ -49,6 +49,13 @@ if ($text.Contains('HmiAccess.EventHelp')) {
     $text = $text.Replace('HmiAccess.EventHelp', $eventHelp.Groups[1].Value)
 }
 
+if ($text.Contains('Siemens.Portal.SupportedObjectKinds')) {
+    $helpers = [System.IO.File]::ReadAllText((Join-Path $root "tools\tiaportal-mcp\src\TiaMcpServer\Siemens\Portal.Helpers.cs"))
+    $kinds = [regex]::Match($helpers, 'const string SupportedObjectKinds\s*=\s*("[^"]+")')
+    if (-not $kinds.Success) { throw "Cannot resolve Siemens.Portal.SupportedObjectKinds" }
+    $text = $text.Replace('Siemens.Portal.SupportedObjectKinds', $kinds.Groups[1].Value)
+}
+
 $tools = New-Object System.Collections.Generic.List[object]
 foreach ($m in $blockRx.Matches($text)) {
     $name = $m.Groups['name'].Value
