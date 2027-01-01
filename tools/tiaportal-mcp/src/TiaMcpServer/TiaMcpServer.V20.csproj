@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable>
     <LangVersion>Latest</LangVersion>
     <OutputType>Exe</OutputType>
-    <AssemblyVersion>2.7.13</AssemblyVersion>
+    <AssemblyVersion>2.7.14</AssemblyVersion>
     <AssemblyName>TiaMcpServer</AssemblyName>
     <!-- Do not embed local source directory names in the distributed release executable. -->
     <DebugType Condition="'$(Configuration)'=='Release'">none</DebugType>

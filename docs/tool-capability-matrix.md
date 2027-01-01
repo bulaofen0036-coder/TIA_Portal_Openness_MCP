@@ -2,8 +2,8 @@
 
 本文件由源码中的 `[McpServerTool]` 静态抽取生成，运行时仍以 `tools/list` 为准。
 
-- 生成时间：2026-12-19 18:12:00
-- 工具数量：239
+- 生成时间：2027-01-01 17:35:13
+- 工具数量：240
 
 ## L0
 
@@ -234,6 +234,7 @@
 
 | Tool | Description |
 |---|---|
+| DumpUnifiedHmiScreenBindings | [L2][HMI-Unified][READ-ONLY] Dump Unified HMI screen items with text, scalar properties, InputBehavior, Dynamizations (including TagDynamization tag names), EventHandlers (including ScriptCode), PropertyEventHandlers and PressedStateTags. Text values are returned per language, e.g. Text: {"zh-CN":"...","en-US":"..."} (read from MultilingualTextItem.Language.Culture). Solves the gap where GetHmiScreenItemDetails only returns simple attributes and GetObjectProperty cannot enumerate nested dynamization/event objects. Paged by default: limit defaults to 50 and the result carries hasMore/nextOffset. Items are filtered with itemTypes (e.g. 'HmiButton,HmiIOField'). Real read failures, broken enumerations and truncations (collections over 200 items, objects deeper than 4 levels) are listed in failed/truncated with path and reason; complete is false then. Fields Openness itself reports as not supported for an event script action (ScriptDynamization.DynamizationType / PropertyName; the script body is still read) are listed separately in notApplicable and do not affect complete. outputPath writes the complete filtered JSON (all items, paging ignored) to a local file and returns a summary; when that write fails, success is false with the error in meta.error. Requires Connect/AttachToOpenProject. |
 | EnsureUnifiedHmiDiscreteAlarm | [L2][HMI-Unified]Create or update ONE WinCC Unified discrete alarm (HmiSoftware.DiscreteAlarms) and bind it to a bit of an existing HMI tag. Without this, a generated project ends up with an HmiAlarmControl on screen and Alm* bits in the tag table but an EMPTY alarm list - every step reports success and the alarm screen simply never shows anything at runtime. triggerTag must be an EXISTING HMI tag: a name that does not exist is REFUSED up front (with a sample of the real tag names) instead of being written as a dangling reference that only fails at compile or runtime. Also REFUSED before anything is written (meta.success=false, project untouched), because Openness accepts them and only the HMI compile fails: an alarmClass that does not exist, a trigger tag whose type is not Bool or a bit string (TIA V21 only accepts Bool / Byte / Word / DWord / LWord here: every integer type, signed or unsigned, and Real/String fail the HMI compile), a bit number outside the tag's width, and a tag+bit already used by another discrete alarm. Every property written is read back and compared; any item that cannot be read back, or reads back different, fails the call and says which one - the project may then be half-changed, which is reported rather than hidden. triggerMode accepts only the enum names this TIA version defines (typically OnRisingEdge / OnFallingEdge); an unknown value is rejected with the list of valid ones, never coerced. Requires: Connect + OpenProject; run CompileAndDiagnoseHmi and SaveProject afterwards. |
 | GetUnifiedHmiDiscreteAlarms | [L2][HMI-Unified]READ-ONLY. List every WinCC Unified discrete alarm with its trigger tag (RaisedStateTag), trigger bit (RaisedStateTagBitNumber), the absolute TriggerBitAddress TIA derived from them, alarm class, trigger mode, priority and the event text per language, plus the names of the alarm classes that actually exist in this HMI. Use it to read back what EnsureUnifiedHmiDiscreteAlarm wrote, and before adding alarms to see which tag/bit combinations are already taken (TIA refuses two alarms on the same tag+bit at compile time). A property that cannot be read is reported as '<read threw: ...>' and makes meta.success false, never an empty value. Nothing is written. |
 | EnsureStartStopUnifiedHmi | [L2][HMI-Unified] SHORTCUT for motor start/stop HMI. Ensures HMI_Connection_1 uses the correct PLC driver (1200/1500 vs 300/400 from CPU TypeIdentifier), 4 HMI tags (StartPB/StopPB/EStop/RunOut) with symbolic PLC binding, and a simple styled Main screen. Requires: Connect + OpenProject + PLC + Unified HMI. Call after EnsureUnifiedHmiScreen if you need a fixed screen size. Idempotent. |
@@ -383,7 +384,7 @@
 
 | Tool | Description |
 |---|---|
-| DescribeObject | [L2][Reflection]Describe an Openness object via reflection. Use this first when a natural-language TIA operation has no direct MCP tool. objectKind: Project\|Portal\|Device\|DeviceItem\|Software\|Block\|Type\|HmiScreen\|HmiTag\|HmiScreenItem |
+| DescribeObject | [L2][Reflection]Describe an Openness object via reflection. Use this first when a natural-language TIA operation has no direct MCP tool. objectKind: Project\|Portal\|Device\|DeviceItem\|Software\|PlcSoftware\|HmiSoftware\|Block\|Type\|HmiScreen\|HmiTagTable\|HmiTag\|HmiConnection\|HmiScreenItem |
 | GetObjectProperty | [L2][Reflection]Get an Openness object property by dotted path. Use after DescribeObject/DescribeObjectProperty to safely inspect current state before writing. |
 | ListObjectChildren | [L2][Reflection]List child items from an enumerable Openness property, e.g. Devices, DeviceItems, Connections, Screens, Blocks. Use to discover paths instead of guessing. |
 | InvokeObject | [L2][Reflection]Invoke an Openness method via reflection. Default is read-oriented; set allowWrite=true only after DescribeObject confirms the target method/signature. This is the generic bridge for public API operations not yet wrapped by MCP. |

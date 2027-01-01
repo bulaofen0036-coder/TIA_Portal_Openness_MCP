@@ -1,6 +1,6 @@
 {
-  "package": "TIA_MCP_Delivery_v2.7.13",
-  "generatedAt": "2027-01-01T16:10:13.185645+08:00",
+  "package": "TIA_MCP_Delivery_v2.7.14",
+  "generatedAt": "2027-01-01T16:35:13.078957+08:00",
   "source": "live MCP tools/list of TiaMcpServer.exe",
   "toolCount": 240,
   "note": "Full roster (--profile full). The default lite profile lists only the core tools; the rest stay reachable via FindTools + CallTool. Runtime tools/list remains authoritative.",
