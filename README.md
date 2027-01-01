@@ -148,7 +148,7 @@ More: [AI assistant](https://aeenhance.com/assistant) · [Online debugging](http
   `ImportFromDocuments` / `ImportBlocksFromDocuments` read/write the diff-friendly
   SIMATIC SD text format (`.s7dcl` + `.s7res`) on V20+ and are flagged *PREFERRED on
   V21+*. The SimaticML XML chain remains for backward compatibility.
-- [**239 tools**](manifest/tools-list.json) across project, hardware, PLC, HMI, and online operations,
+- [**240 tools**](manifest/tools-list.json) across project, hardware, PLC, HMI, and online operations,
   layered `[L0]`/`[L1]`/`[L2]` so a normal session only needs L0 + L1.
 
 ## Requirements
