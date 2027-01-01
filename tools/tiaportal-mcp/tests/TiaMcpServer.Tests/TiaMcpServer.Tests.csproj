@@ -49,6 +49,8 @@
     <!-- PR #80：DumpUnifiedHmiScreenBindings 的反射读取/多语言映射/分页/失败诊断都在这个零依赖类里，
          离线套件喂合成对象，专门盯「读错了不报错、截断了看不见、默认一次返回 263 项」这几类沉默故障。 -->
     <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\HmiBindingsDump.cs" Link="HmiBindingsDump.cs" />
+    <!-- #81 DeleteHmiTagTable（Classic HMI 标签表删除）：名字校验/备份校验/删后回读判定的纯逻辑，离线喂合成名字与文件。 -->
+    <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\HmiTagTableDelete.cs" Link="HmiTagTableDelete.cs" />
     <!-- 反射桥的只读闸门与参数整形（GetAttributes 批量读）：闸门放错了是安全问题，
          参数整形错了是「方法签名不匹配」，两者都不会崩。 -->
     <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\ReflectionInvokeSafety.cs" Link="ReflectionInvokeSafety.cs" />

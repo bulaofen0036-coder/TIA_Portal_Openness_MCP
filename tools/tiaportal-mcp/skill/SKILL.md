@@ -7,7 +7,7 @@ description: Drive Siemens TIA Portal (博途) end-to-end through the TiaMcpServ
 
 This is the operating skill for TIA Portal MCP automation. The
 companion plugin lives at `tools/tiaportal-mcp/`. It exposes on the order of
-**240** MCP tools (default lite profile lists 65; exact runtime set: call `tools/list` on the running server) covering
+**241** MCP tools (default lite profile lists 65; exact runtime set: call `tools/list` on the running server) covering
 project, hardware, PLC, HMI, and online operations.
 
 ## 0. Always start here
@@ -827,6 +827,16 @@ Use `DumpUnifiedHmiScreenBindings` when you need to audit an **existing** Unifie
 - Event-script inapplicable fields: Openness reports `DynamizationType` and `PropertyName` as "not supported for event script action" on a `ScriptDynamization` (the script body itself is readable). Only that confirmed case (runtime type `ScriptDynamization`, one of those two fields, exception message saying the field is not supported for an event script action) is listed separately in `notApplicable` (`path`, `property`, `reason`) and does **not** affect `complete`/`success`; the two keys are left out of the script object. A real exception on the same fields, the same message on another type, and every depth truncation remain in `failed`/`truncated` and keep the result incomplete.
 - `outputPath` write failures: `success` becomes true only after the whole operation finished. If the file cannot be written (for example `outputPath` points at an existing directory), the tool returns `DumpUnifiedHmiScreenBindings failed`, `success=false`, the exception in `error`, and no `outputPath`/`bytes`. `complete`/`success` are also `false` when the write succeeded but `failed`/`truncated` is non-empty.
 - This tool is in the **full** roster only (not in the default lite roster); discover it with `FindTools`. It never writes TIA tags, scripts, or project files. Use the dedicated setter tools for edits.
+
+### Deleting a Classic (Basic/Comfort) HMI tag table
+
+`DeleteHmiTagTable` previews or deletes ONE Classic WinCC HMI tag table (`HmiTarget`, e.g. `HMI_RT_1`). It does not handle Unified HMI. It is in the **full** roster only — find it with `FindTools` and call it with `CallTool`.
+
+- Inputs: `hmiSoftwarePath` (Classic HMI path, e.g. `HMI_RT_1`), `tagTableName` (one exact name from `GetHmiTagTables`, matched literally and case-sensitively), `dryRun` (**default `true`**), `backupDirectory` (optional; default `%TEMP%\TiaMcpServer_HmiTagTableBackups`).
+- `dryRun=true` changes nothing: it reports `tagCount`, `tags`, `isSystemObject` and warnings. Wildcards, character classes, path separators and surrounding whitespace in the name are rejected. A near miss that differs only by letter case is reported as a suggestion and never deleted.
+- `dryRun=false` first exports the table to `backupDirectory` and parses that XML to prove it names the target. If the backup or its folder cannot be produced, NOTHING is deleted. The response returns `backupPath` / `backupBytes`; the same XML can be re-imported with `ImportHmiTagTable`.
+- Then `Delete()` is called once and the tag tables are listed again: the target must be absent and every other table must still be there. `Ok` / `meta.success` are true only when that read-back verification passes; otherwise `Errors` says what failed (the response still carries `Data.backupPath` and `Data.remainingTagTables`).
+- The project is **not** saved: call `SaveProject` yourself after reviewing. System objects (`IsSystemObject=true`, e.g. the default tag table) are refused.
 
 ## 12. Unified HMI workflow (verified 2026-05-11 against `HMI_RT_1`, 20/20 PASS)
 
