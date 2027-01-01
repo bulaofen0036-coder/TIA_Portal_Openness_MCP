@@ -39,6 +39,12 @@ namespace TiaMcpServer.ModelContextProtocol
         // such as spaces, dots, hyphens, parentheses and CJK text are allowed.
         private static readonly char[] PatternOrPathChars = { '*', '?', '[', ']', '/', '\\' };
 
+        // Characters that are invalid in a Windows file name. Listed explicitly because
+        // Path.GetInvalidFileNameChars() is platform-specific: on Linux it only contains '/' and
+        // '\0', while TIA Portal (and therefore backups) live on Windows. The offline suite runs
+        // on both Windows and Linux, and the sanitized name must be the same on both.
+        private static readonly char[] WindowsInvalidFileNameChars = { '<', '>', ':', '"', '/', '\\', '|', '?', '*' };
+
         /// <summary>Returns a reason when the requested tag table name cannot be used for deletion, otherwise null.</summary>
         public static string? ValidateRequestedName(string? requested)
         {
@@ -74,7 +80,8 @@ namespace TiaMcpServer.ModelContextProtocol
         public static string BuildBackupFileName(string tableName, DateTime timestamp)
         {
             var invalid = Path.GetInvalidFileNameChars();
-            var cleaned = new string(tableName.Select(c => invalid.Contains(c) || char.IsControl(c) ? '_' : c).ToArray()).Trim();
+            var cleaned = new string(tableName.Select(c =>
+                invalid.Contains(c) || WindowsInvalidFileNameChars.Contains(c) || char.IsControl(c) ? '_' : c).ToArray()).Trim();
             if (cleaned.Length == 0) cleaned = "table";
             if (cleaned.Length > 60) cleaned = cleaned.Substring(0, 60);
             return $"HmiTagTable_{cleaned}_{timestamp:yyyyMMdd_HHmmss_fff}.xml";

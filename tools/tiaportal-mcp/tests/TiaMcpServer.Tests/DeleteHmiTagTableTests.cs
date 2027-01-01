@@ -49,7 +49,7 @@ namespace TiaMcpServer.Tests
                 var reason = HmiTagTableDelete.ValidateRequestedName(bad);
                 check(reason != null, $"wildcard/path character in '{bad}' is rejected");
             }
-            check(HmiTagTableDelete.ValidateRequestedName("表*").Contains("*"), "the rejection names the offending character");
+            check(HmiTagTableDelete.ValidateRequestedName("表*")?.Contains("*") == true, "the rejection names the offending character");
             check(HmiTagTableDelete.ValidateRequestedName("表\tA") != null || HmiTagTableDelete.ValidateRequestedName("表\u0001A") != null,
                 "a control character is rejected");
             check(HmiTagTableDelete.ValidateRequestedName("表\u0001A") != null, "a control character (U+0001) is rejected");
@@ -74,10 +74,12 @@ namespace TiaMcpServer.Tests
             check(fileName.StartsWith("HmiTagTable_测试表A_", StringComparison.Ordinal) && fileName.EndsWith(".xml", StringComparison.Ordinal),
                 "backup file name carries the table name and .xml (actual: " + fileName + ")");
             check(fileName.Contains("20270101_165803_021"), "backup file name carries the timestamp");
-            var badName = HmiTagTableDelete.BuildBackupFileName("a<b>c:d|e?f", new DateTime(2027, 1, 1));
+            var badName = HmiTagTableDelete.BuildBackupFileName("a<b>c:d|e?f*g\"h/i\\j", new DateTime(2027, 1, 1));
             check(badName.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 || badName.EndsWith(".xml", StringComparison.Ordinal),
                 "separators inside a table name cannot escape the backup directory (actual: " + badName + ")");
-            check(!badName.Contains("<") && badName.EndsWith(".xml", StringComparison.Ordinal), "invalid file name characters are replaced");
+            check(badName.IndexOfAny(new[] { '<', '>', ':', '|', '?', '*', '"', '/', '\\' }) < 0 && badName.EndsWith(".xml", StringComparison.Ordinal),
+                "Windows-invalid file name characters are replaced on every platform, not only on Windows (actual: " + badName + ")");
+            check(Path.GetFileName(badName) == badName, "the produced backup name is a single file name, never a path");
         }
 
         private static void RunBackupFileCases(Action<bool, string> check)
