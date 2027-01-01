@@ -93,5 +93,10 @@
     <!-- 2.7.12：ReadPlcSymbolsS7Plus 的选符号 / 值转换和总时限执行器（零依赖那半；驱动那半只能真机验）。 -->
     <Compile Include="..\..\src\TiaMcpServer\Runtime\S7PlusSymbolSelect.cs" Link="S7PlusSymbolSelect.cs" />
     <Compile Include="..\..\src\TiaMcpServer\Runtime\BoundedExclusiveRunner.cs" Link="BoundedExclusiveRunner.cs" />
+    <!-- plc-fence（可选，命令行开关 plc-fence）：导入前的检查、等人批准时让出 Openness 串行闸、批准后复核目标与文件哈希。
+         停下的每一种情况都必须在导入回调之前返回 —— 报了「已拦」却照样导入，输出上看不出来。 -->
+    <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\PortalGate.cs" Link="PortalGate.cs" />
+    <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\PlcFence.cs" Link="PlcFence.cs" />
+    <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\PlcFenceHttpService.cs" Link="PlcFenceHttpService.cs" />
   </ItemGroup>
 </Project>

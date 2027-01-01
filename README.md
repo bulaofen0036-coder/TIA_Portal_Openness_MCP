@@ -236,6 +236,11 @@ connect / open / close stay available; an older project is not upgraded on open,
 online PLC is not taken offline for you. The flag covers the MCP server only (CLI verbs refuse to run with it).
 The `lite` / `full` profile only decides which tools are listed; it is not a write protection.
 
+**Optional plc-fence check (off by default):** start with `--plc-fence` (or `TIA_MCP_PLC_FENCE=1`) and
+`ImportBlocksFromDocuments` asks a local [plc-fence](https://github.com/RGFard/plc-fence) service first: allow,
+block, or wait for a person to approve. Anything other than a clear yes stops the import before any block is
+changed. Import only for now. See [`docs/plc-fence.md`](docs/plc-fence.md).
+
 ## Version branches & contributing
 
 `master` is always the stable line for **TIA Portal V20 / V21**; its default

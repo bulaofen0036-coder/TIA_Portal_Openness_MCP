@@ -222,6 +222,13 @@ GetVersionControlStatus(changedOnly=true)
 `closeForeignProject=true` 也会被拒；打开旧版本工程时不做升级（博途会直接拒绝打开）；导出碰到 PLC 在线时不替你断开在线，
 而是报错让你先离线。这个开关只管 MCP 服务端，和 `tia` 命令行动词一起用会直接报错退出。
 
+### 可选：导入前经 plc-fence 检查（默认关闭）
+
+启动时加 `--plc-fence`（或设 `TIA_MCP_PLC_FENCE=1`），`ImportBlocksFromDocuments` 会先问本机的
+[plc-fence](https://github.com/RGFard/plc-fence) 服务：放行、拒绝，或等人在批准页面上确认。
+只要不是明确放行，就在改动任何块之前停下。目前只覆盖这一个导入工具。关闭时不联网、不做任何额外操作。
+详见 [`docs/plc-fence.md`](docs/plc-fence.md)。
+
 ---
 
 ## 脱机校验（不启动博途）

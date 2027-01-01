@@ -105,6 +105,9 @@ namespace TiaMcpServer.Tests
             Console.WriteLine("== DumpUnifiedHmiScreenBindings (PR #80): per-language text / failed & truncated diagnostics / paging ==");
             HmiBindingsDumpTests.Run(Check);
 
+            Console.WriteLine("== plc-fence (opt-in): ImportBlocksFromDocuments stops before any block changes unless the fence says yes ==");
+            PlcFenceTests.Run(Check, Skip);
+
             Console.WriteLine(_fail == 0
                 ? $"{_pass} passed, {_fail} failed, {_skip} skipped."
                 : $"{_pass} passed, {_fail} failed, {_skip} skipped.  <<< 有失败");

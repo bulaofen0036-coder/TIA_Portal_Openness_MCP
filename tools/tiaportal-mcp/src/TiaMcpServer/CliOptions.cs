@@ -10,6 +10,8 @@
         public string? Profile { get; set; }
         // --read-only: refuse every tool that could change the project, the CPU or the open project (#67).
         public bool ReadOnly { get; set; }
+        // --plc-fence: ask a local plc-fence service before ImportBlocksFromDocuments changes blocks (off by default).
+        public bool PlcFence { get; set; }
         public string? Transport { get; set; } // "stdio" (default) or "http"
         public string? HttpPrefix { get; set; } // e.g. "http://127.0.0.1:8765/"
         public string? HttpApiKey { get; set; } // optional X-API-Key header value (or TIA_MCP_HTTP_API_KEY)
@@ -146,6 +148,11 @@
                     case "-read-only":
                     case "--read-only":
                         options.ReadOnly = true;
+                        break;
+
+                    case "-plc-fence":
+                    case "--plc-fence":
+                        options.PlcFence = true;
                         break;
 
                     case "-profile":
