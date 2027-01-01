@@ -105,6 +105,9 @@ namespace TiaMcpServer.Tests
             Console.WriteLine("== DumpUnifiedHmiScreenBindings (PR #80): per-language text / failed & truncated diagnostics / paging ==");
             HmiBindingsDumpTests.Run(Check);
 
+            Console.WriteLine("== DeleteHmiTagTable (#81): literal name / backup validation / read-back verification ==");
+            DeleteHmiTagTableTests.Run(Check);
+
             Console.WriteLine(_fail == 0
                 ? $"{_pass} passed, {_fail} failed, {_skip} skipped."
                 : $"{_pass} passed, {_fail} failed, {_skip} skipped.  <<< 有失败");

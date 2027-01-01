@@ -1,8 +1,8 @@
 {
   "package": "TIA_MCP_Delivery_v2.7.14",
-  "generatedAt": "2027-01-01T16:35:13.078957+08:00",
+  "generatedAt": "2027-01-01T17:07:01.725444+08:00",
   "source": "live MCP tools/list of TiaMcpServer.exe",
-  "toolCount": 240,
+  "toolCount": 241,
   "note": "Full roster (--profile full). The default lite profile lists only the core tools; the rest stay reachable via FindTools + CallTool. Runtime tools/list remains authoritative.",
   "tools": [
     {
@@ -691,6 +691,20 @@
         "exportId"
       ],
       "description": "[L1][Exports] Drop one export handle once you are done with it. Optional — handles expire on their own after 24 hours and the oldest are evicted automatically when the store fills up."
+    },
+    {
+      "name": "DeleteHmiTagTable",
+      "layer": "L2",
+      "domain": "HMI-Classic",
+      "method": "DeleteHmiTagTable",
+      "returnType": "",
+      "parameters": [
+        "hmiSoftwarePath",
+        "tagTableName",
+        "dryRun",
+        "backupDirectory"
+      ],
+      "description": "[L2][HMI-Classic][Destructive] Preview or delete ONE Classic WinCC HMI (HmiTarget, e.g. HMI_RT_1) tag table by exact name. Defaults to dryRun=true: only reports the table, its HMI tags and whether it is a system object - nothing is changed. Pass dryRun=false explicitly to delete. Before Delete() the original table is exported to a backup file, the backup is parsed to prove it really names the target, and the backup path is returned; if the backup fails NOTHING is deleted. After Delete() the tag tables are listed again: the target must be gone and every other table must still be there, otherwise the call fails. The project is NOT saved automatically - review the result and call SaveProject yourself. Unified HMI and system objects (IsSystemObject=true) are refused. The name is matched literally and case-sensitively; wildcards and path separators are rejected. Use GetHmiTagTables to get exact names; the backup XML can be re-imported with ImportHmiTagTable."
     },
     {
       "name": "DeletePlcBlock",

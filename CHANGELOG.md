@@ -1,5 +1,11 @@
 ﻿# Change Log
 
+## [Unreleased]
+
+### 新增
+
+- `DeleteHmiTagTable`（Classic HMI / HmiTarget）：按精确名称预览或删除一张 Classic WinCC HMI 变量表。默认 `dryRun=true` 只报告表内变量、是否系统对象，不做改动；显式 `dryRun=false` 时先把原表导出到备份文件并校验备份确实指向目标表，备份失败则不删除并返回备份路径；删除后重新列出变量表核对目标已消失且其它表都在，核对不通过即报错。不会自动保存工程，由调用方确认后再调 `SaveProject`。系统对象（如默认变量表）与 Unified HMI 被拒绝。仅完整清单可用（`FindTools` + `CallTool`），精简档仍为 65 个工具，完整清单 241 个。
+
 ## [2.7.14] - 2027-01-01 - Unified HMI 画面绑定与事件脚本读取
 
 适用于 TIA Portal V20 和 V21。下载 Release 附件中的双版本 ZIP，解压后按博途版本运行对应的配置脚本。
