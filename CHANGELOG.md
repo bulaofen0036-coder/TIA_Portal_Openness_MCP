@@ -1,5 +1,16 @@
 ﻿# Change Log
 
+## [Unreleased]
+
+### Added
+
+- Optional plc-fence check for `ImportBlocksFromDocuments` (off by default). Start with `--plc-fence` or
+  `TIA_MCP_PLC_FENCE=1`, and set `TIA_MCP_PLC_FENCE_TOKEN_FILE`. The import first asks a local plc-fence
+  service (allow / block / ask). While a person approves, the shared TIA operation lock is released so other
+  clients can still read the project. Before importing, the target project, PLC and group and the hashes of the
+  `.s7dcl` / `.s7res` files are checked again. Block, denied, expired, changed inputs, timeout or any fence
+  failure stop the import before any block is changed. Offline tests with a mock fence. See `docs/plc-fence.md`.
+
 ## [2.7.14] - 2027-01-01 - Unified HMI 画面绑定与事件脚本读取
 
 适用于 TIA Portal V20 和 V21。下载 Release 附件中的双版本 ZIP，解压后按博途版本运行对应的配置脚本。

@@ -116,6 +116,8 @@ namespace TiaMcpServer
                 ModelContextProtocol.McpServer.SetProfileOverride(options.Profile);
                 // --read-only (#67): enforced per call in WrapTools and inside CallTool.
                 ModelContextProtocol.ReadOnlyPolicy.EnableFromCli(options.ReadOnly);
+                // --plc-fence (opt-in): ImportBlocksFromDocuments asks a local plc-fence service first.
+                ModelContextProtocol.PlcFenceSettings.EnableFromCli(options.PlcFence);
 
                 Engineering.LaunchWithUserInterface = options.PortalWithUserInterface;
                 LogDiag(options.PortalWithUserInterface
@@ -135,6 +137,14 @@ namespace TiaMcpServer
                         Environment.Exit(2);
                         return;
                     }
+                    if (options.PlcFence)
+                    {
+                        Console.Error.WriteLine("--plc-fence applies to the MCP server only; the CLI verbs (gen/patch/compile/import/...) do not check it. Nothing was run.");
+                        Environment.Exit(2);
+                        return;
+                    }
+                    if (ModelContextProtocol.PlcFenceSettings.Enabled)
+                        Console.Error.WriteLine("Note: TIA_MCP_PLC_FENCE is set, but the CLI verbs do not check plc-fence; only the MCP server does.");
                     Environment.Exit(Cli.CliCommands.Run(verbArgs));
                     return;
                 }

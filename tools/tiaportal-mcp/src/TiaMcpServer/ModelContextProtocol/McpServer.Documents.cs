@@ -13,6 +13,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using TiaMcpServer.Siemens;
 
@@ -432,7 +433,76 @@ namespace TiaMcpServer.ModelContextProtocol
                 }
 
                 var option = ParseImportDocumentOption(importOption);
-                var imported = await Task.Run(() => Portal.ImportBlocksFromDocuments(softwarePath, groupPath, importPath, regexName, option));
+
+                // plc-fence (opt-in, --plc-fence / TIA_MCP_PLC_FENCE=1). Off: this block is skipped entirely,
+                // no service, no network. On: runs after the existing safeguards and can only stop the import;
+                // a block, expired or denied approval, a changed target or file, a timeout or any failure
+                // returns before Portal.ImportBlocksFromDocuments is called.
+                IEnumerable<PlcBlock>? imported;
+                JsonObject? fenceMeta = null;
+                if (PlcFenceSettings.Enabled)
+                {
+                    PlcFenceOutcome<IEnumerable<PlcBlock>?> fence;
+                    try
+                    {
+                        using (var service = PlcFenceHttpService.FromSettings())
+                        {
+                            fence = await PlcFenceImportGuard.RunAsync(new PlcFenceImportCall<IEnumerable<PlcBlock>?>
+                            {
+                                Fence = service,
+                                ToolName = "ImportBlocksFromDocuments",
+                                ImportPath = importPath,
+                                RegexName = regexName,
+                                MaxWait = PlcFenceSettings.MaxWait,
+                                ReadTarget = () => Portal.GetImportTarget(softwarePath, groupPath),
+                                Import = () => Task.Run(() => Portal.ImportBlocksFromDocuments(softwarePath, groupPath, importPath, regexName, option)),
+                                OnAsk = async (url, why) =>
+                                {
+                                    Logger?.LogWarning($"plc-fence: waiting for a person to approve the import at {url} ({why})");
+                                    if (progressToken != null)
+                                    {
+                                        await server.SendNotificationAsync("notifications/progress", new
+                                        {
+                                            Progress = 0,
+                                            Total = total,
+                                            Message = $"Waiting for approval in plc-fence: {url}",
+                                            progressToken
+                                        });
+                                    }
+                                },
+                            }, CancellationToken.None);
+                        }
+                    }
+                    catch (PlcFenceException fex)
+                    {
+                        fence = PlcFenceOutcome<IEnumerable<PlcBlock>?>.FromError(fex.Message);
+                    }
+
+                    if (fence.Stopped)
+                    {
+                        Logger?.LogWarning(fence.Message);
+                        return new ResponseImportBlocksFromDocuments
+                        {
+                            Message = fence.Message,
+                            Items = new List<ResponseBlockInfo>(),
+                            Meta = new JsonObject
+                            {
+                                ["timestamp"] = DateTime.Now,
+                                ["success"] = false,
+                                ["totalBlocks"] = total,
+                                ["importedBlocks"] = 0,
+                                ["plcFence"] = fence.Meta,
+                                ["warnings"] = scanWarnings
+                            }
+                        };
+                    }
+                    imported = fence.Value;
+                    fenceMeta = fence.Meta;
+                }
+                else
+                {
+                    imported = await Task.Run(() => Portal.ImportBlocksFromDocuments(softwarePath, groupPath, importPath, regexName, option));
+                }
 
                 var responseList = new List<ResponseBlockInfo>();
                 int processed = 0;
@@ -520,7 +590,7 @@ namespace TiaMcpServer.ModelContextProtocol
                     ok = false;
                 }
 
-                return new ResponseImportBlocksFromDocuments
+                var response = new ResponseImportBlocksFromDocuments
                 {
                     Message = msg,
                     Items = responseList,
@@ -537,6 +607,11 @@ namespace TiaMcpServer.ModelContextProtocol
                         ["warnings"] = scanWarnings
                     }
                 };
+                if (fenceMeta != null && response.Meta != null)
+                {
+                    response.Meta["plcFence"] = fenceMeta;
+                }
+                return response;
             }
             catch (Exception ex) when (ex is not McpException)
             {

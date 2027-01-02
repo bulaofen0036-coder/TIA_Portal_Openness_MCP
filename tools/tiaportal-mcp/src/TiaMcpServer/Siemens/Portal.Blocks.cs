@@ -1395,6 +1395,42 @@ namespace TiaMcpServer.Siemens
         /// <summary>上一次扫描到的 .s7dcl 文件数（未经 regex 过滤）。0 和「都失败了」是两回事。</summary>
         public int LastImportFromDocumentsScanned { get; private set; }
 
+        /// <summary>
+        /// plc-fence (opt-in): the project, PLC and block group that <see cref="ImportBlocksFromDocuments"/> would
+        /// write into, resolved the same way the import resolves them. Read before the check and again right before
+        /// the import, so a project, PLC or group that changed while a person was approving stops the import.
+        /// null = no project open, softwarePath is not a PLC, or it could not be read.
+        /// </summary>
+        public PlcFenceTarget? GetImportTarget(string softwarePath, string groupPath)
+        {
+            if (IsProjectNull())
+            {
+                return null;
+            }
+
+            try
+            {
+                var softwareContainer = GetSoftwareContainer(softwarePath);
+                if (!(softwareContainer?.Software is PlcSoftware plcSoftware))
+                {
+                    return null;
+                }
+
+                // Same rule as the import: an empty or unresolved group path means the root block group.
+                var group = string.IsNullOrWhiteSpace(groupPath) ? null : GetPlcBlockGroupByPath(softwarePath, groupPath);
+                string projectPath = "";
+                try { projectPath = (_project as Project)?.Path?.FullName ?? ""; } catch { }
+
+                return new PlcFenceTarget(_project?.Name ?? "", projectPath, plcSoftware.Name ?? "",
+                    softwarePath ?? "", groupPath ?? "", group?.Name ?? "");
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning(ex, "plc-fence: could not read the import target");
+                return null;
+            }
+        }
+
         public IEnumerable<PlcBlock>? ImportBlocksFromDocuments(string softwarePath, string groupPath, string importPath, string regexName, ImportDocumentOptions option, bool preservePath = false)
         {
             _logger?.LogInformation($"Importing blocks from documents in {importPath} with regex '{regexName}'");

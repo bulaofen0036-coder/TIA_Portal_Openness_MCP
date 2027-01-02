@@ -264,7 +264,9 @@ namespace TiaMcpServer.ModelContextProtocol
     /// </summary>
     internal sealed class PortalGateTool : McpServerTool
     {
-        internal static readonly SemaphoreSlim Gate = new SemaphoreSlim(1, 1);
+        // The lock itself lives in PortalGate, so a tool can give it back while it waits for a person
+        // (plc-fence approval) and other clients can still read the project.
+        internal static SemaphoreSlim Gate => PortalGate.Gate;
 
         private readonly McpServerTool _inner;
 
@@ -280,14 +282,14 @@ namespace TiaMcpServer.ModelContextProtocol
             CancellationToken cancellationToken = default)
         {
             // 排队期间被取消的调用直接放弃，不能在客户端已经不要结果之后才去动工程。
-            await Gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            var holder = await PortalGate.EnterAsync(cancellationToken).ConfigureAwait(false);
             try
             {
                 return await _inner.InvokeAsync(request, cancellationToken).ConfigureAwait(false);
             }
             finally
             {
-                Gate.Release();
+                PortalGate.Exit(holder);
             }
         }
     }
